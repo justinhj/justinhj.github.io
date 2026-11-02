@@ -14,6 +14,47 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <h3 id="org7c83e38">Introduction</h3>
 </div>
 
+<div id="outline-container-org5ab81d8" class="outline-3">
+<h3 id="org5ab81d8">Treetoy</h3>
+<div class="outline-text-3" id="text-org5ab81d8">
+<!-- Load CSS & Script (can be placed once in your post or in your layout) -->
+<link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
+<script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
+
+<!-- 1. First Tree Example -->
+<div id="tree-default"></div>
+
+<script>
+  TreeToy.TreeToy.create('#tree-default', {
+    initialValues: [8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15],
+    treeType: 'default',
+    searchKey: 6,
+    title: 'Default (3-Way) BST Search',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<p>Here is some text between your interactive examples...</p>
+
+<!-- 2. Second Tree Example (Sentinel) -->
+<div id="tree-sentinel"></div>
+
+<script>
+  TreeToy.TreeToy.create('#tree-sentinel', {
+    initialValues: [8, 4, 12, 2, 6, 10, 14],
+    treeType: 'sentinel',
+    searchKey: 6,
+    title: 'Sentinel BST Search',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+</div>
+</div>
+
 <div id="outline-container-orgaa4a635" class="outline-3">
 <h3 id="orgaa4a635">Results</h3>
 <div class="outline-text-3" id="text-orgaa4a635">
