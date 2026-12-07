@@ -60,9 +60,13 @@ th {
 table {
   border-collapse: collapse;
   margin-bottom: 1em;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 td, th {
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color, #ccc);
   padding: 8px;
 }
