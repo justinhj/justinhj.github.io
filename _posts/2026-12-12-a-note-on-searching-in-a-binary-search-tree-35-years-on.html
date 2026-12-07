@@ -1,0 +1,128 @@
+---
+layout: post
+title: A Note on Searching in a Binary Search Tree, 35 Years on
+date: 2026-12-12
+tags: [zig, algorithms, computer-science, benchmarking]
+---
+<link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
+
+<div id="outline-container-orgad53010" class="outline-2">
+<h2 id="orgad53010">30 years of CPU progress, benchmarked in Zig</h2>
+<div class="outline-text-2" id="text-orgad53010">
+</div>
+<div id="outline-container-org5f7ad71" class="outline-3">
+<h3 id="org5f7ad71">Introduction</h3>
+</div>
+
+<div id="outline-container-org0755a01" class="outline-3">
+<h3 id="org0755a01">Arraytoy</h3>
+<div class="outline-text-3" id="text-org0755a01">
+<link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
+<script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
+
+<!-- 1. Basic Linear Search (Unsorted Array) -->
+<div id="array-linear"></div>
+
+<script>
+  ArrayToy.ArrayToy.create('#array-linear', {
+    initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+    searchType: 'linear',
+    searchKey: 6,
+    title: 'Basic Linear Search (Unsorted Array)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<!-- 2. Sentinel Linear Search (Unsorted Array) -->
+<div id="array-sentinel"></div>
+
+<script>
+  ArrayToy.ArrayToy.create('#array-sentinel', {
+    initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+    searchType: 'sentinel',
+    searchKey: 6,
+    title: 'Sentinel Linear Search (Unsorted Array)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<!-- 3. Binary Search (After Sorting) -->
+<div id="array-binary"></div>
+
+<script>
+  ArrayToy.ArrayToy.create('#array-binary', {
+    initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+    searchType: 'binary',
+    searchKey: 6,
+    title: 'Binary Search (After Sorting)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+</div>
+</div>
+
+<div id="outline-container-orgb2d5c43" class="outline-3">
+<h3 id="orgb2d5c43">Treetoy</h3>
+<div class="outline-text-3" id="text-orgb2d5c43">
+<!-- Load CSS & Script (can be placed once in your post or in your layout) -->
+<link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
+<script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
+
+<!-- 1. First Tree Example -->
+<div id="tree-default"></div>
+
+<script>
+  TreeToy.TreeToy.create('#tree-default', {
+    initialValues: [8, 4, 12, 2, 6, 10, 14, 1, 3, 5, 7, 9, 11, 13, 15],
+    treeType: 'default',
+    searchKey: 6,
+    title: 'Default (3-Way) BST Search',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<p>Here is some text between your interactive examples...</p>
+
+<!-- 2. Second Tree Example (Sentinel) -->
+<div id="tree-sentinel"></div>
+
+<script>
+  TreeToy.TreeToy.create('#tree-sentinel', {
+    initialValues: [8, 4, 12, 2, 6, 10, 14],
+    treeType: 'sentinel',
+    searchKey: 6,
+    title: 'Sentinel BST Search',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+</div>
+</div>
+
+<div id="outline-container-org24240ba" class="outline-3">
+<h3 id="org24240ba">Results</h3>
+<div class="outline-text-3" id="text-org24240ba">
+<p>
+<img src="/../images/benchmark_heatmap.png" alt="Benchmark Heatmap" title="" />
+</p>
+</div>
+</div>
+
+<div id="outline-container-orgc6edb05" class="outline-3">
+<h3 id="orgc6edb05">Conclusion</h3>
+<div class="outline-text-3" id="text-orgc6edb05">
+<p>
+©2026 Justin Heyes-Jones. All Rights Reserved
+</p>
+</div>
+</div>
+</div>

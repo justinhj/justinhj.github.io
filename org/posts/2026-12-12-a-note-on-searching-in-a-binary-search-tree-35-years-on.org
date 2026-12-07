@@ -1,14 +1,14 @@
-#+TITLE: An Updated Note on Searching in a Binary Tree
+#+TITLE: A Note on Searching in a Binary Search Tree, 35 Years on
 #+AUTHOR: Justin Heyes-Jones
-#+DATE: 2026-06-10
+#+DATE: 2026-12-12
 #+STARTUP: showall
 #+OPTIONS: toc:nil
 #+CREATOR: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 29.1 (<a href="http://orgmode.org">Org</a> mode 9.6)
 #+BEGIN_EXPORT html
 ---
 layout: post
-title: An Updated Note on Searching in a Binary Tree
-date: 2026-06-10
+title: A Note on Searching in a Binary Search Tree, 35 Years on
+date: 2026-12-12
 tags: [zig, algorithms, computer-science, benchmarking]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
@@ -17,6 +17,58 @@ tags: [zig, algorithms, computer-science, benchmarking]
 * 30 years of CPU progress, benchmarked in Zig
 
 ** Introduction
+
+** Arraytoy
+
+#+BEGIN_EXPORT html
+    <link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
+    <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
+
+    <!-- 1. Basic Linear Search (Unsorted Array) -->
+    <div id="array-linear"></div>
+
+    <script>
+      ArrayToy.ArrayToy.create('#array-linear', {
+        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+        searchType: 'linear',
+        searchKey: 6,
+        title: 'Basic Linear Search (Unsorted Array)',
+        showControls: true,
+        showLog: true,
+        logCollapsible: true
+      });
+    </script>
+
+    <!-- 2. Sentinel Linear Search (Unsorted Array) -->
+    <div id="array-sentinel"></div>
+
+    <script>
+      ArrayToy.ArrayToy.create('#array-sentinel', {
+        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+        searchType: 'sentinel',
+        searchKey: 6,
+        title: 'Sentinel Linear Search (Unsorted Array)',
+        showControls: true,
+        showLog: true,
+        logCollapsible: true
+      });
+    </script>
+
+    <!-- 3. Binary Search (After Sorting) -->
+    <div id="array-binary"></div>
+
+    <script>
+      ArrayToy.ArrayToy.create('#array-binary', {
+        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+        searchType: 'binary',
+        searchKey: 6,
+        title: 'Binary Search (After Sorting)',
+        showControls: true,
+        showLog: true,
+        logCollapsible: true
+      });
+    </script>
+#+END_EXPORT
 
 ** Treetoy
 
