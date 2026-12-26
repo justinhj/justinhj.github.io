@@ -18,6 +18,12 @@ tags: [zig, algorithms, computer-science, benchmarking]
 
 ** Introduction
 
+The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote "A Note on Searching in a Binary Search Tree", in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
+
+
+
+What makes the paper interesting is its emperical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today that gives the opportunity to repeat the experiment and see how much faster CPU's are today in absolute terms, as well as seeing if the proposed algorithms fit for similar use cases today.
+
 ** Arraytoy
 
 #+BEGIN_EXPORT html
