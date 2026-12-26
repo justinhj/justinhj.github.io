@@ -18,13 +18,38 @@ tags: [zig, algorithms, computer-science, benchmarking]
 
 ** Introduction
 
+TODO link to the note somewhere reliably online.
+
 The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote "A Note on Searching in a Binary Search Tree", in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 
+#+BEGIN_EXPORT html
+        <img src="../../../images/arneandersson.jpeg" 
+             alt="Picture of Professor Andersson wearing a hat" 
+             style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+#+END_EXPORT
 
 
 What makes the paper interesting is its emperical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today that gives the opportunity to repeat the experiment and see how much faster CPU's are today in absolute terms, as well as seeing if the proposed algorithms fit for similar use cases today.
 
-** Arraytoy
+In this post I will walk through the three algorithms Andersson covers in note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way coparisons, something not available via compilers and instruction sets of the day.
+
+TODO format these two images to show the same size next to each other 
+
+#+BEGIN_EXPORT html
+        <img src="../../../images/software-practice-and-experience-cover-current-wiley.jpg" 
+             alt="Software, Practice and Experience modern cover " 
+             style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+#+END_EXPORT
+
+#+BEGIN_EXPORT html
+        <img src="../../../images/software-practice-and-experience-cover-1991-vol21-no10.jpg" 
+             alt="Software, Practice and Experience 1991 cover" 
+             style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+#+END_EXPORT
+
+** Why search Binary Search Trees
+
+One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in Databases, Operating Systems and Compilers. But why use a tree at all? What is the simplest way to represent and search a set. One way would be to simply store the elements in an array and search for them step by step.
 
 #+BEGIN_EXPORT html
     <link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
@@ -45,22 +70,8 @@ What makes the paper interesting is its emperical approach; rather than being a 
       });
     </script>
 
-    <!-- 2. Sentinel Linear Search (Unsorted Array) -->
-    <div id="array-sentinel"></div>
+Why don't do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, but secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speed up comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger...
 
-    <script>
-      ArrayToy.ArrayToy.create('#array-sentinel', {
-        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
-        searchType: 'sentinel',
-        searchKey: 6,
-        title: 'Sentinel Linear Search (Unsorted Array)',
-        showControls: true,
-        showLog: true,
-        logCollapsible: true
-      });
-    </script>
-
-    <!-- 3. Binary Search (After Sorting) -->
     <div id="array-binary"></div>
 
     <script>
@@ -76,7 +87,18 @@ What makes the paper interesting is its emperical approach; rather than being a 
     </script>
 #+END_EXPORT
 
-** Treetoy
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. 
+
+TODO format nicely as a side note
+
+Side note: 
+Now I should point out at binary search trees are not the first choice of the set use case. Some languages like Zig avoid trees entirely in their standard library, preferring hash tables instead, whilst Rust has both a hash table a B-Tree implementation depending on your requirements. C++ however has std::set, which is implemented as a balanced binary tree.
+
+However, in the 90s it was commonly used and is still useful today when you need the extra capabilities it provides such as ranges, upper and lower bounds and minimum and maximum values.
+
+** Andersson's premise
+
+In Andersson's note we read that compilers 
 
 #+BEGIN_EXPORT html
     <!-- Load CSS & Script (can be placed once in your post or in your layout) -->
