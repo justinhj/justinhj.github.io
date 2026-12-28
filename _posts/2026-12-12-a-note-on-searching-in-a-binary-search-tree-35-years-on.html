@@ -5,6 +5,10 @@ date: 2026-12-12
 tags: [zig, algorithms, computer-science, benchmarking]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
+<link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
+<script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
+<script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
 
 <div id="outline-container-orgad53010" class="outline-2">
 <h2 id="orgad53010">30 years of CPU progress, benchmarked in Zig</h2>
@@ -13,6 +17,10 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <div id="outline-container-org5f7ad71" class="outline-3">
 <h3 id="org5f7ad71">Introduction</h3>
 <div class="outline-text-3" id="text-org5f7ad71">
+<p>
+TODO link to the note somewhere reliably online.
+</p>
+
 <p>
 The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote "A Note on Searching in a Binary Search Tree", in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 </p>
@@ -30,6 +38,10 @@ What makes the paper interesting is its emperical approach; rather than being a 
 In this post I will walk through the three algorithms Andersson covers in note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way coparisons, something not available via compilers and instruction sets of the day.
 </p>
 
+<p>
+TODO format these two images to show the same size next to each other 
+</p>
+
 <img src="../../../images/software-practice-and-experience-cover-current-wiley.jpg" 
      alt="Software, Practice and Experience modern cover " 
      style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
@@ -40,7 +52,6 @@ In this post I will walk through the three algorithms Andersson covers in note a
 </div>
 </div>
 
-
 <div id="outline-container-orge67528b" class="outline-3">
 <h3 id="orge67528b">Why search Binary Search Trees</h3>
 <div class="outline-text-3" id="text-orge67528b">
@@ -48,50 +59,69 @@ In this post I will walk through the three algorithms Andersson covers in note a
 One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in Databases, Operating Systems and Compilers. But why use a tree at all? What is the simplest way to represent and search a set. One way would be to simply store the elements in an array and search for them step by step.
 </p>
 
-    <link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
-    <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
+<!-- 1. Basic Linear Search (Unsorted Array) -->
+<div id="array-linear"></div>
 
-    <!-- 1. Basic Linear Search (Unsorted Array) -->
-    <div id="array-linear"></div>
+<script>
+  ArrayToy.ArrayToy.create('#array-linear', {
+    initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+    searchType: 'linear',
+    searchKey: 6,
+    title: 'Basic Linear Search (Unsorted Array)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
 
-    <script>
-      ArrayToy.ArrayToy.create('#array-linear', {
-        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
-        searchType: 'linear',
-        searchKey: 6,
-        title: 'Basic Linear Search (Unsorted Array)',
-        showControls: true,
-        showLog: true,
-        logCollapsible: true
-      });
-    </script>
+<p>
+Why don't do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, but secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speed up comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger&#x2026;
+</p>
 
-Why don't do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, but secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speed up comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger...
+<div id="array-binary"></div>
 
-    <div id="array-binary"></div>
+<script>
+  ArrayToy.ArrayToy.create('#array-binary', {
+    initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
+    searchType: 'binary',
+    searchKey: 6,
+    title: 'Binary Search (After Sorting)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
 
-    <script>
-      ArrayToy.ArrayToy.create('#array-binary', {
-        initialValues: [12, 4, 15, 2, 8, 10, 6, 14, 1, 9],
-        searchType: 'binary',
-        searchKey: 6,
-        title: 'Binary Search (After Sorting)',
-        showControls: true,
-        showLog: true,
-        logCollapsible: true
-      });
-    </script>
+<p>
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. Now a 1 million element array can be searched with less than 20 comparisons, a vast improvement on 1 million!
+</p>
+
+<p>
+TODO format nicely as a side note
+</p>
+
+<p>
+Side note: 
+Now I should point out at binary search trees are not the first choice of the set use case. Some languages like Zig avoid trees entirely in their standard library, preferring hash tables instead, whilst Rust has both a hash table a B-Tree implementation depending on your requirements. C++ however has std::set, which is implemented as a balanced binary tree.
+</p>
+
+<p>
+However, in the 90s it was commonly used and is still useful today when you need the extra capabilities it provides such as ranges, upper and lower bounds and minimum and maximum values.
+</p>
+
+<p>
+TODO fact check on me on that and provide some examples
+</p>
 </div>
 </div>
 
-<div id="outline-container-orgb2d5c43" class="outline-3">
-<h3 id="orgb2d5c43">Treetoy</h3>
-<div class="outline-text-3" id="text-orgb2d5c43">
-<!-- Load CSS & Script (can be placed once in your post or in your layout) -->
-<link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
-<script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
+<div id="outline-container-org8bc0e07" class="outline-3">
+<h3 id="org8bc0e07">Searching a Binary Search Tree</h3>
+<div class="outline-text-3" id="text-org8bc0e07">
+<p>
+As shown below a binary tree is built and maintained with the invariant that every to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter in school, algorithm text books and so on. In the note Andersson refers to it as three way search because of the three different ways each comparison can go.
+</p>
 
-<!-- 1. First Tree Example -->
 <div id="tree-default"></div>
 
 <script>
@@ -106,7 +136,56 @@ Why don't do this in practice? Because firstly arrays are static and it is expen
   });
 </script>
 
-<p>Here is some text between your interactive examples...</p>
+<p>
+A Zig implementation can be written as follows. I found that writing as a loop instead of the more declarative looking recursive version yields exactly the same code once LLVM has compiled it, at least with the <code>ReleaseFast</code> optimization flag. Note that this requires a tail recursive algorithm, which in this case we have.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-zig"><span style="color: #a8a8a8;">// </span><span style="color: #a8a8a8;">Written as a loop</span>
+<span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
+    <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">node</span> = t;
+    <span style="color: #b6a0ff;">while</span> (node) |curr| {
+        <span style="color: #b6a0ff;">if</span> (lessThan(x, curr.value)) {
+            node = curr.left;
+        } <span style="color: #b6a0ff;">else</span> <span style="color: #b6a0ff;">if</span> (greaterThan(x, curr.value)) {
+            node = curr.right;
+        } <span style="color: #b6a0ff;">else</span> {
+            <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">true</span>;
+        }
+    }
+    <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+}
+
+<span style="color: #a8a8a8;">// </span><span style="color: #a8a8a8;">Recursive version</span>
+<span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member_re</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
+      <span style="color: #b6a0ff;">if</span> (t) |node| {
+          <span style="color: #b6a0ff;">if</span> (lessThan(x, node.value)) {
+              <span style="color: #b6a0ff;">return</span> member_re(x, node.left);
+          } <span style="color: #b6a0ff;">else</span> <span style="color: #b6a0ff;">if</span> (greaterThan(x, node.value)) {
+              <span style="color: #b6a0ff;">return</span> member_re(x, node.right);
+          } <span style="color: #b6a0ff;">else</span> {
+              <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">true</span>;
+          }
+      }
+      <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+}
+</pre>
+</div>
+</div>
+</div>
+
+<div id="outline-container-org6eb4405" class="outline-3">
+<h3 id="org6eb4405">Andersson's premise</h3>
+<div class="outline-text-3" id="text-org6eb4405">
+<p>
+In Andersson's note we read that compilers 
+</p>
+
+
+
+<p>
+&lt;p&gt;Here is some text between your interactive examples&#x2026;&lt;/p&gt;
+</p>
 
 <!-- 2. Second Tree Example (Sentinel) -->
 <div id="tree-sentinel"></div>

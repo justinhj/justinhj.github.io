@@ -12,6 +12,10 @@ date: 2026-12-12
 tags: [zig, algorithms, computer-science, benchmarking]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
+<link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
+<script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
+<script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
 #+END_EXPORT
 
 * 30 years of CPU progress, benchmarked in Zig
@@ -52,9 +56,6 @@ TODO format these two images to show the same size next to each other
 One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in Databases, Operating Systems and Compilers. But why use a tree at all? What is the simplest way to represent and search a set. One way would be to simply store the elements in an array and search for them step by step.
 
 #+BEGIN_EXPORT html
-    <link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
-    <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
-
     <!-- 1. Basic Linear Search (Unsorted Array) -->
     <div id="array-linear"></div>
 
@@ -70,8 +71,12 @@ One use of a Binary Search Tree (BST) is to represent a set. It gives us a way t
       });
     </script>
 
+
+#+END_EXPORT
+
 Why don't do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, but secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speed up comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger...
 
+#+BEGIN_EXPORT html
     <div id="array-binary"></div>
 
     <script>
@@ -87,7 +92,7 @@ Why don't do this in practice? Because firstly arrays are static and it is expen
     </script>
 #+END_EXPORT
 
-Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. 
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. Now a 1 million element array can be searched with less than 20 comparisons, a vast improvement on 1 million!
 
 TODO format nicely as a side note
 
@@ -96,16 +101,13 @@ Now I should point out at binary search trees are not the first choice of the se
 
 However, in the 90s it was commonly used and is still useful today when you need the extra capabilities it provides such as ranges, upper and lower bounds and minimum and maximum values.
 
-** Andersson's premise
+TODO fact check on me on that and provide some examples
 
-In Andersson's note we read that compilers 
+** Searching a Binary Search Tree
+
+As shown below a binary tree is built and maintained with the invariant that every to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter in school, algorithm text books and so on. In the note Andersson refers to it as three way search because of the three different ways each comparison can go.
 
 #+BEGIN_EXPORT html
-    <!-- Load CSS & Script (can be placed once in your post or in your layout) -->
-    <link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
-    <script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
-
-    <!-- 1. First Tree Example -->
     <div id="tree-default"></div>
 
     <script>
@@ -119,9 +121,50 @@ In Andersson's note we read that compilers
         logCollapsible: true
       });
     </script>
+#+END_EXPORT
+
+A Zig implementation can be written as follows. I found that writing as a loop instead of the more declarative looking recursive version yields exactly the same code once LLVM has compiled it, at least with the ~ReleaseFast~ optimization flag. Note that this requires a tail recursive algorithm, which in this case we have.
+
+#+BEGIN_SRC zig
+// Written as a loop
+pub fn member(x: T, t: Tree) bool {
+    var node = t;
+    while (node) |curr| {
+        if (lessThan(x, curr.value)) {
+            node = curr.left;
+        } else if (greaterThan(x, curr.value)) {
+            node = curr.right;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Recursive version
+pub fn member_re(x: T, t: Tree) bool {
+      if (t) |node| {
+          if (lessThan(x, node.value)) {
+              return member_re(x, node.left);
+          } else if (greaterThan(x, node.value)) {
+              return member_re(x, node.right);
+          } else {
+              return true;
+          }
+      }
+      return false;
+}
+#+END_SRC
+
+** Andersson's premise
+
+In Andersson's note we read that compilers 
+
+
 
     <p>Here is some text between your interactive examples...</p>
 
+#+BEGIN_EXPORT html
     <!-- 2. Second Tree Example (Sentinel) -->
     <div id="tree-sentinel"></div>
 
