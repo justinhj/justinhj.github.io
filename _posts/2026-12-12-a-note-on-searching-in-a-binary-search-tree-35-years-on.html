@@ -296,7 +296,7 @@ For this reason we expect a search that reduces key comparisons rather than poin
 </p>
 
 <p>
-At each step we check only if the search key is less than the current key. If it is less we need to look left, but if it is greater or equal we go the right. Because we don't do an equality check here we <code>can never exit early</code>, we always descend the whole tree, and we also don't know if we saw the candidate yet, we only know we found a key that was greater than <code>or equal</code> to the target. Therefore every time we go right we update a pointer to the current node as a potential candidate. When we get to the bottom of the tree we can do one more equality check to see if the candidate was the search key or not.
+At each step we check only if the search key is less than the current key. If it is less we need to look left, but if it is greater or equal we go the right. Because we don't do an equality check here we <b>can never exit early</b>, we always descend the whole tree, and we also don't know if we saw the candidate yet, we only know we found a key that was greater than <b>or equal</b> to the target. Therefore every time we go right we update a pointer to the current node as a potential candidate. When we get to the bottom of the tree we can do one more equality check to see if the candidate was the search key or not.
 </p>
 
 <p>

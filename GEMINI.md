@@ -98,26 +98,24 @@ Usually the testing flow is like this:
 
 The user is running the server locally on port 4003. You can therefore use web tools to look at and interact with the post to help fix issues and check for layout or other problems.
 
-When org mode files change they need to be exported to html so they appear in the blog. You can do that as follows:
-
+When org mode files change they need to be exported to html so they appear in the blog. Publish via the running Emacs server so that installed language modes (like `zig-mode`), `htmlize`, and the theme are preserved:
 
 ``` bash
-emacs --batch --load org/publish.el --eval (org-publish "all")
+./publish-org.sh
 ```
 
-If this fails for any reason you can let the user know. emacs may not be available in which case they need to install it or perhaps just alias it to the GUI version
+(Pass `--force` to force republishing unchanged files.)
 
-Example: alias emacs="/Applications/Emacs.app/Contents/MacOS/Emacs"
+Under the hood this uses `/Applications/Emacs.app/Contents/MacOS/bin/emacsclient` to evaluate `(progn (load-file ".../org/publish.el") (org-publish "all"))` inside your live Emacs session.
+
+**Important:** Do NOT fall back to `emacs --batch`, because batch mode does not load your Emacs init file (`htmlize`, language modes, and theme) and will strip syntax highlighting from code blocks. If `./publish-org.sh` fails because the Emacs server is not running, stop and tell the user to start Emacs (with `server-start`) and try again.
 
 Checking for errors:
- 1. Exit Code: In batch mode, Emacs will exit with a non-zero status if an unhandled error occurs. You can check this in
-    your shell immediately after running the command:
-       echo $?
- 2. Standard Output/Error: All messages (from (message ...) or errors) will be printed directly to your terminal. If
-    org-publish fails, the error message and potentially a backtrace will appear there.
- 3. Logging: If you want to capture the output to a file for later inspection:
+ 1. Exit Code: `./publish-org.sh` exits with a non-zero status if `emacsclient` cannot connect to the Emacs server or if `org-publish` signals an error (`echo $?`).
+ 2. Standard Output/Error: Connection errors or Lisp errors are printed to stderr.
+ 3. Logging: To capture the output to a file for later inspection:
 
-       emacs --batch --load org/publish.el --eval '(org-publish "all")' > publish.log 2>&1
+       ./publish-org.sh > publish.log 2>&1
 
 ## Tags
 
