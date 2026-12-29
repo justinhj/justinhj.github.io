@@ -137,12 +137,15 @@ As shown below a binary tree is built and maintained with the invariant that eve
 </script>
 
 <p>
-A Zig implementation can be written as follows. I found that writing as a loop instead of the more declarative looking recursive version yields exactly the same code once LLVM has compiled it, at least with the <code>ReleaseFast</code> optimization flag. Note that this requires a tail recursive algorithm, which in this case we have.
+My Zig implementation is written as below. Whilst I wrote it as a simple loop you can also write it as the second, recursive version. When working with data with repeating structure like a tree a recursive solution is often easier to write and I have verified that it will be turned into a loop anyway when compiled via LLVM and <code>ReleaseFast</code> optimization mode. The recursive version is show below also for completeness but since the code is identical I did not benchmark it separately.
+</p>
+
+<p>
+TODO add a link to the code in the github repo and a comment that all the code and notes and benchmarks can be found there.
 </p>
 
 <div class="org-src-container">
-<pre class="src src-zig"><span style="color: #a8a8a8;">// </span><span style="color: #a8a8a8;">Written as a loop</span>
-<span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
+<pre class="src src-zig"><span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
     <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">node</span> = t;
     <span style="color: #b6a0ff;">while</span> (node) |curr| {
         <span style="color: #b6a0ff;">if</span> (lessThan(x, curr.value)) {
@@ -174,20 +177,73 @@ A Zig implementation can be written as follows. I found that writing as a loop i
 </div>
 </div>
 
-<div id="outline-container-org6eb4405" class="outline-3">
-<h3 id="org6eb4405">Andersson's premise</h3>
-<div class="outline-text-3" id="text-org6eb4405">
+<div id="outline-container-org2802152" class="outline-3">
+<h3 id="org2802152">Andersson's problem</h3>
+<div class="outline-text-3" id="text-org2802152">
 <p>
-In Andersson's note we read that compilers 
+Andersson notes that since this a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
+</p>
+
+<ol class="org-ol">
+<li>Although the three-way comparison may be supported by the underlying instruction set, the operation is typically not available in programming languages. Instead of a single comparison that yields flags for less than, greater than and equality the compiler will emit two comparisons instead.</li>
+<li>Key comparisons can be expensive.</li>
+</ol>
+
+<p>
+What can we do to reduce the number of comparisons? The note compares two approaches: sentinel search and two-way search. 
+</p>
+</div>
+</div>
+
+<div id="outline-container-orge9cfc35" class="outline-3">
+<h3 id="orge9cfc35">Sentinel search</h3>
+<div class="outline-text-3" id="text-orge9cfc35">
+<p>
+At the top of each loop we check to see if the current node is null. If it is we either started with an empty tree or we have reached the bottom of the tree and can confirm that the element does not exist. In sentinel search we can avoid that per-iteration null check.
+</p>
+
+<p>
+This technique can be used to speed up the basic array search we started with. If you put an additional element at the end of the array, the sentinel, and set it to the value you are looking for, the algorithm no longer has to check a position counter step by step and can instead just check if the value is found. When the element is not in the real array you will instead find the sentinel and one more additional check is needed, usually by taking the address of that last node to see if it is the sentinel or not.
 </p>
 
 
+<div id="array-sentinel"></div>
+
+<script>
+  ArrayToy.ArrayToy.create('#array-sentinel', {
+    initialValues: [12, 6, 14, 1, 9],
+    searchType: 'sentinel',
+    searchKey: 6,
+    title: 'Basic Linear Search (Unsorted Array)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
 
 <p>
-&lt;p&gt;Here is some text between your interactive examples&#x2026;&lt;/p&gt;
+In this example the value is not present and we instead find the sentinel.
 </p>
 
-<!-- 2. Second Tree Example (Sentinel) -->
+
+<div id="array-sentinel-2"></div>
+
+<script>
+  ArrayToy.ArrayToy.create('#array-sentinel-2', {
+    initialValues: [12, 14, 1, 9],
+    searchType: 'sentinel',
+    searchKey: 6,
+    title: 'Basic Linear Search (Unsorted Array)',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<p>
+Exactly the same technique works for trees as you can see below.
+</p>
+
 <div id="tree-sentinel"></div>
 
 <script>
@@ -201,6 +257,101 @@ In Andersson's note we read that compilers
     logCollapsible: true
   });
 </script>
+
+<p>
+Whilst there is some extra work to do when building the tree the member test function has only one minor change: instead of checking for null node pointers we only need to check for equality. Once we have found a node equal to the one we are looking for need one additional pointer check to see if it is the sentinel or not.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-zig"><span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member</span>(<span style="color: #00d3d0;">this</span>: *<span style="color: #6ae4b9;">This</span>, <span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>) <span style="color: #6ae4b9;">bool</span> {
+    <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">curr</span> = this.root <span style="color: #b6a0ff;">orelse</span> <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+    this.sentinel.value = x;
+    <span style="color: #b6a0ff;">while</span> (!equalTo(x, curr.value)) {
+        <span style="color: #b6a0ff;">if</span> (lessThan(x, curr.value)) {
+            curr = curr.left.?;
+        } <span style="color: #b6a0ff;">else</span> {
+            curr = curr.right.?;
+        }
+    }
+    <span style="color: #b6a0ff;">return</span> curr != this.sentinel;
+}
+</pre>
+</div>
+
+<p>
+TODO insert who invented sentinel search or useful reference
+</p>
+</div>
+</div>
+
+<div id="outline-container-orgf943126" class="outline-3">
+<h3 id="orgf943126">Two-way search</h3>
+<div class="outline-text-3" id="text-orgf943126">
+<p>
+Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating point keys are used, and these are certainly more expensive than simple integer comparisions. String keys can be even slower.
+</p>
+
+<p>
+For this reason we expect a search that reduces key comparisons rather than pointer comparisons to more effectively reduce the runtime of our searches. This is where two-way search comes in. 
+</p>
+
+<p>
+At each step we check only if the search key is less than the current key. If it is less we need to look left, but if it is greater or equal we go the right. Because we don't do an equality check here we <code>can never exit early</code>, we always descend the whole tree, and we also don't know if we saw the candidate yet, we only know we found a key that was greater than <code>or equal</code> to the target. Therefore every time we go right we update a pointer to the current node as a potential candidate. When we get to the bottom of the tree we can do one more equality check to see if the candidate was the search key or not.
+</p>
+
+<p>
+Perhaps the trickiest part of this algorithm is understanding why it works, or why don't we miss or overwrite the correct the candidate? Andersson puts it well:
+</p>
+
+<blockquote>
+<p>
+When the searched node is reached the algorithm does not terminate but continues in the right subtree. Since all elements in that subtree are larger than the one searched for, the algorithm will make no more right turns after passing that node. Thus if the element searched for is to be found in the tree it has to be in the node where the last right turn was made, which is the node referred to by candidate.
+</p>
+</blockquote>
+
+<p>
+Here is an interactive you can play with to help understand the flow of the algorithm.
+</p>
+
+<div id="tree-candidate"></div>
+
+<script>
+  TreeToy.TreeToy.create('#tree-candidate', {
+    initialValues: [8, 4, 12, 2, 6, 10, 14],
+    treeType: 'two-way',
+    searchKey: 6,
+    title: 'Sentinel BST Search',
+    showControls: true,
+    showLog: true,
+    logCollapsible: true
+  });
+</script>
+
+<p>
+Here is the code in Zig. Note that the recursive version can also be found in the repo but it is not benchmarked or recommended. The addition of the candidate tracking prevents this from being optimized by LLVM into a loop so it is best to do it by hand.
+</p>
+
+<div class="org-src-container">
+<pre class="src src-zig"><span style="color: #b0d6f5;">/// Andersson's two-way search (iterative)</span>
+<span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member2</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
+    <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">node</span> = t;
+    <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">candidate</span>: ?*<span style="color: #6ae4b9;">Node</span> = <span style="color: #00bcff;">null</span>;
+
+    <span style="color: #b6a0ff;">while</span> (node) |curr| {
+        <span style="color: #b6a0ff;">if</span> (lessThan(x, curr.value)) {
+            node = curr.left;
+        } <span style="color: #b6a0ff;">else</span> {
+            candidate = curr;
+            node = curr.right;
+        }
+    }
+    <span style="color: #b6a0ff;">if</span> (candidate) |c| {
+        <span style="color: #b6a0ff;">return</span> equalTo(c.value, x);
+    }
+    <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+}
+</pre>
+</div>
 </div>
 </div>
 
