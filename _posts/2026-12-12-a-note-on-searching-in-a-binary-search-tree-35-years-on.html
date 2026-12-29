@@ -310,25 +310,50 @@ When the searched node is reached the algorithm does not terminate but continues
 </blockquote>
 
 <p>
-Here is an interactive you can play with to help understand the flow of the algorithm.
+Here is an interactive visualization you can play with to see how the algorithm works. Enter any number below (try a value in the tree like 6 or 8, or a missing value like 5 or 15) and click <b>Search</b>, or use <b>Play</b> and <b>Step</b> to watch the candidate pointer update on each right turn until it reaches a leaf.
 </p>
 
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; margin-bottom: -0.75rem; font-family: var(--tt-font, system-ui, sans-serif); font-size: 0.9rem;">
+  <label for="tree-candidate-key" style="font-weight: 600;">Search value:</label>
+  <input id="tree-candidate-key" type="number" value="6" style="width: 5.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--tt-border, #e2e8f0); border-radius: 6px; background: var(--tt-bg, #ffffff); color: var(--tt-text, #1e293b); font-size: 0.85rem;" />
+  <button id="tree-candidate-go" type="button" class="treetoy-btn treetoy-btn-primary">Search</button>
+</div>
 <div id="tree-candidate"></div>
 
 <script>
-  TreeToy.TreeToy.create('#tree-candidate', {
-    initialValues: [8, 4, 12, 2, 6, 10, 14],
-    treeType: 'two-way',
-    searchKey: 6,
-    title: 'Sentinel BST Search',
-    showControls: true,
-    showLog: true,
-    logCollapsible: true
-  });
+  (function() {
+    const twoWayTree = TreeToy.TreeToy.create('#tree-candidate', {
+      initialValues: [8, 4, 12, 2, 6, 10, 14],
+      treeType: 'two-way',
+      searchKey: 6,
+      title: 'Two-Way BST Search',
+      showControls: true,
+      showLog: true,
+      logCollapsible: true
+    });
+
+    const input = document.getElementById('tree-candidate-key');
+    const btn = document.getElementById('tree-candidate-go');
+
+    function runSearch() {
+      const val = Number(input.value);
+      if (input.value.trim() !== '' && !Number.isNaN(val)) {
+        twoWayTree.search(val, true);
+      }
+    }
+
+    btn.addEventListener('click', runSearch);
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+  })();
 </script>
 
 <p>
-Here is the code in Zig. Note that the recursive version can also be found in the repo but it is not benchmarked or recommended. The addition of the candidate tracking prevents this from being optimized by LLVM into a loop so it is best to do it by hand.
+Here is the code in Zig for two-way search. Note that the recursive version can also be found in the repo but it is not benchmarked or recommended. The addition of the candidate tracking prevents this from being optimized by LLVM into a loop so it is best to do it by hand.
 </p>
 
 <div class="org-src-container">
