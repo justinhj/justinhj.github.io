@@ -19,4 +19,14 @@ if [ "${1:-}" = "--force" ] || [ "${1:-}" = "-f" ]; then
   FORCE="t"
 fi
 
-"$EMACSCLIENT" -e "(progn (load-file \"$SCRIPT_DIR/org/publish.el\") (org-publish \"all\" $FORCE))"
+"$EMACSCLIENT" -e "(progn
+  (dolist (buf (buffer-list))
+    (let ((f (buffer-file-name buf)))
+      (when (and f
+                 (string-prefix-p \"$SCRIPT_DIR/org/\" (expand-file-name f))
+                 (not (buffer-modified-p buf))
+                 (not (verify-visited-file-modtime buf)))
+        (with-current-buffer buf
+          (revert-buffer t t t)))))
+  (load-file \"$SCRIPT_DIR/org/publish.el\")
+  (org-publish \"all\" $FORCE))"

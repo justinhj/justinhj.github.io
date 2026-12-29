@@ -22,9 +22,7 @@ tags: [zig, algorithms, computer-science, benchmarking]
 
 ** Introduction
 
-TODO link to the note somewhere reliably online.
-
-The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote "A Note on Searching in a Binary Search Tree", in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
+The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote [[https://user.it.uu.se/~arneande/ps/searchproc.pdf][A Note on Searching in a Binary Search Tree]] (/Software: Practice and Experience/, Vol. 21, No. 10, pp. 1125–1128; [[https://doi.org/10.1002/spe.4380211009][DOI]]), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 
 #+BEGIN_EXPORT html
         <img src="../../../images/arneandersson.jpeg" 
@@ -37,18 +35,21 @@ What makes the paper interesting is its emperical approach; rather than being a 
 
 In this post I will walk through the three algorithms Andersson covers in note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way coparisons, something not available via compilers and instruction sets of the day.
 
-TODO format these two images to show the same size next to each other 
-
 #+BEGIN_EXPORT html
-        <img src="../../../images/software-practice-and-experience-cover-current-wiley.jpg" 
-             alt="Software, Practice and Experience modern cover " 
-             style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-#+END_EXPORT
-
-#+BEGIN_EXPORT html
-        <img src="../../../images/software-practice-and-experience-cover-1991-vol21-no10.jpg" 
-             alt="Software, Practice and Experience 1991 cover" 
-             style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
+  <figure style="margin: 0; text-align: center;">
+    <img src="../../../images/software-practice-and-experience-cover-1991-vol21-no10.jpg"
+         alt="Software: Practice and Experience 1991 cover (Vol. 21, No. 10)"
+         style="height: 300px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+    <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">1991 (Vol. 21, No. 10)</figcaption>
+  </figure>
+  <figure style="margin: 0; text-align: center;">
+    <img src="../../../images/software-practice-and-experience-cover-current-wiley.jpg"
+         alt="Software: Practice and Experience modern cover"
+         style="height: 300px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+    <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Modern cover</figcaption>
+  </figure>
+</div>
 #+END_EXPORT
 
 ** Why search Binary Search Trees
