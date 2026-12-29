@@ -21,9 +21,12 @@ tags: [zig, algorithms, computer-science, benchmarking]
 The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 </p>
 
-<img src="../../../images/arneandersson.jpeg" 
-     alt="Picture of Professor Andersson wearing a hat" 
-     style="width: 40; max-width: 800px; height: auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/arneandersson.jpeg"
+       alt="Picture of Professor Andersson wearing a hat"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Professor Arne Andersson</figcaption>
+</figure>
 
 
 <p>
@@ -95,22 +98,15 @@ Why don't do this in practice? Because firstly arrays are static and it is expen
 Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. Now a 1 million element array can be searched with less than 20 comparisons, a vast improvement on 1 million!
 </p>
 
-<p>
-TODO format nicely as a side note
-</p>
-
-<p>
-Side note: 
-Now I should point out at binary search trees are not the first choice of the set use case. Some languages like Zig avoid trees entirely in their standard library, preferring hash tables instead, whilst Rust has both a hash table a B-Tree implementation depending on your requirements. C++ however has std::set, which is implemented as a balanced binary tree.
-</p>
-
-<p>
-However, in the 90s it was commonly used and is still useful today when you need the extra capabilities it provides such as ranges, upper and lower bounds and minimum and maximum values.
-</p>
-
-<p>
-TODO fact check on me on that and provide some examples
-</p>
+<aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
+  <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-color); margin-bottom: 0.5rem;">Side note</div>
+  <p style="margin-bottom: 0.75rem; font-size: 0.95rem; color: var(--text-color);">
+    Binary search trees are usually not the first choice for the <em>set</em> use case today. Zig's standard library, for example, leans on hash tables (<code>std.AutoHashMap</code>, <code>std.ArrayHashMap</code>) and omits a general-purpose sorted map or set—its only tree is an intrusive randomized BST (<code>std.Treap</code>). Rust provides both a hash table (<code>HashSet</code>) and a cache-friendly B-Tree (<code>BTreeSet</code>) depending on your needs. C++ has <code>std::set</code>, which all major standard libraries implement as a red-black tree, alongside <code>std::unordered_set</code> (added in C++11) when ordering isn't required.
+  </p>
+  <p style="margin-bottom: 0; font-size: 0.95rem; color: var(--text-color);">
+    Even so, ordered trees were a workhorse in the 90s and remain indispensable whenever you need capabilities a hash table can't offer: range queries (such as fetching all events between two timestamps), predecessor/successor lookups (<code>lower_bound</code> / <code>upper_bound</code> for timers or address ranges), and maintaining live min/max order—for instance, the Linux kernel's scheduler uses a red-black tree to pick the next task by virtual runtime, and trading order books use ordered trees to match bids and asks by price level.
+  </p>
+</aside>
 </div>
 </div>
 
@@ -395,6 +391,11 @@ TODO insert the methods used by Andersson to create the data and what benchmarks
 TODO insert Andersson's results in the same visual style as mine (benchmark<sub>heatmap</sub>)
 </p>
 
+<ul class="org-ul">
+<li>Standard deviations: less than 5% for random trees and less than 1% for perfectly balanced trees.</li>
+<li>Summary speedup: 26–44% speedup for two-way comparisons.</li>
+<li>Other tree sizes: mentioned as also tested with the same speedup, but no numbers or tables are published for them.</li>
+</ul>
 
 <p>
 <img src="/../images/benchmark_heatmap.png" alt="Benchmark Heatmap" title="" />
