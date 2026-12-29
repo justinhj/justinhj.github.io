@@ -328,7 +328,22 @@ pub fn member2(x: T, t: Tree) bool {
 }
 #+END_SRC
 
-** Results
+** Benchmark methodology
+
+TODO insert the methods used by Andersson to create the data and what benchmarks were run. use the images of computers from the images folder (hint the newer images are relevant). briefly describe the hardware used by Andersson, and its floating point capabilities
+
+** Andersson's benchmark results
+
+TODO insert Andersson's results in the same visual style as mine (benchmark_heatmap)
+
+
+#+BEGIN_EXPORT html
+<p>
+<img src="/../images/benchmark_heatmap.png" alt="Benchmark Heatmap" title="" />
+</p>
+#+END_EXPORT
+
+** 2026/2027 benchmark results
 
 #+BEGIN_EXPORT html
 <p>
