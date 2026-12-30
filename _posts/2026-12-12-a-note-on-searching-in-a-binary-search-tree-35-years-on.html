@@ -10,15 +10,15 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
 <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
 
-<div id="outline-container-orgad53010" class="outline-2">
-<h2 id="orgad53010">30 years of CPU progress, benchmarked in Zig</h2>
-<div class="outline-text-2" id="text-orgad53010">
+<div id="outline-container-org6e1c81c" class="outline-2">
+<h2 id="org6e1c81c">35 years of CPU progress, benchmarked in Zig</h2>
+<div class="outline-text-2" id="text-org6e1c81c">
 </div>
 <div id="outline-container-org5f7ad71" class="outline-3">
 <h3 id="org5f7ad71">Introduction</h3>
 <div class="outline-text-3" id="text-org5f7ad71">
 <p>
-The star of this post is Arne Andersson, a Swedish professor who was at Lund University in the 90's (and later Upsala). He made substantial contributions to searching trees including his own tree variant <b>AA Trees</b>. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
+The star of this post is Arne Andersson, a Swedish professor who was at Lund University in the 90s (and later Uppsala). He made substantial contributions to search trees, including his own tree variant, <b>AA Trees</b>. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading <i>Purely Functional Data Structures</i> by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 </p>
 
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -30,11 +30,11 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 
 
 <p>
-What makes the paper interesting is its emperical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today that gives the opportunity to repeat the experiment and see how much faster CPU's are today in absolute terms, as well as seeing if the proposed algorithms fit for similar use cases today.
+What makes the paper interesting is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 </p>
 
 <p>
-In this post I will walk through the three algorithms Andersson covers in note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way coparisons, something not available via compilers and instruction sets of the day.
+In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way comparisons, something not available via compilers and instruction sets of the day.
 </p>
 
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -58,7 +58,7 @@ In this post I will walk through the three algorithms Andersson covers in note a
 <h3 id="orge67528b">Why search Binary Search Trees</h3>
 <div class="outline-text-3" id="text-orge67528b">
 <p>
-One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in Databases, Operating Systems and Compilers. But why use a tree at all? What is the simplest way to represent and search a set. One way would be to simply store the elements in an array and search for them step by step.
+One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in databases, operating systems, and compilers. But why use a tree at all? What is the simplest way to represent and search a set? One way would be to simply store the elements in an array and search for them step by step.
 </p>
 
 <!-- 1. Basic Linear Search (Unsorted Array) -->
@@ -77,7 +77,7 @@ One use of a Binary Search Tree (BST) is to represent a set. It gives us a way t
 </script>
 
 <p>
-Why don't do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, but secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speed up comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger&#x2026;
+Why don't we do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, and secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements, but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speedup comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger&#x2026;
 </p>
 
 <div id="array-binary"></div>
@@ -95,7 +95,7 @@ Why don't do this in practice? Because firstly arrays are static and it is expen
 </script>
 
 <p>
-Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n) as is search. Now a 1 million element array can be searched with less than 20 comparisons, a vast improvement on 1 million!
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 comparisons, a vast improvement on 1 million!
 </p>
 
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
@@ -114,7 +114,7 @@ Sorting helps with subsequent searches but doesn't help with the problem of addi
 <h3 id="org8bc0e07">Searching a Binary Search Tree</h3>
 <div class="outline-text-3" id="text-org8bc0e07">
 <p>
-As shown below a binary tree is built and maintained with the invariant that every to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter in school, algorithm text books and so on. In the note Andersson refers to it as three way search because of the three different ways each comparison can go.
+As shown below, a binary tree is built and maintained with the invariant that everything to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter it in school, algorithm textbooks, and so on. In the note Andersson refers to it as three-way search because of the three different ways each comparison can go.
 </p>
 
 <div id="tree-default"></div>
@@ -132,7 +132,7 @@ As shown below a binary tree is built and maintained with the invariant that eve
 </script>
 
 <p>
-My Zig implementation is written as below. Whilst I wrote it as a simple loop you can also write it as the second, recursive version. When working with data with repeating structure like a tree a recursive solution is often easier to write and I have verified that it will be turned into a loop anyway when compiled via LLVM and <code>ReleaseFast</code> optimization mode. The recursive version is show below also for completeness but since the code is identical I did not benchmark it separately.
+My Zig implementation is written as below. Whilst I wrote it as a simple loop, you can also write it as the second, recursive version. When working with data with a repeating structure like a tree, a recursive solution is often easier to write, and I have verified that it will be turned into a loop anyway when compiled via LLVM in <code>ReleaseFast</code> optimization mode. The recursive version is also shown below for completeness, but since the generated code is identical I did not benchmark it separately.
 </p>
 
 <p>
@@ -176,11 +176,11 @@ All of the Zig source code, notes, and benchmark scripts from this post can be f
 <h3 id="org2802152">Andersson's problem</h3>
 <div class="outline-text-3" id="text-org2802152">
 <p>
-Andersson notes that since this a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
+Andersson notes that since this is a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
 </p>
 
 <ol class="org-ol">
-<li>Although the three-way comparison may be supported by the underlying instruction set, the operation is typically not available in programming languages. Instead of a single comparison that yields flags for less than, greater than and equality the compiler will emit two comparisons instead.</li>
+<li>Although the three-way comparison may be supported by the underlying instruction set, the operation is typically not available in programming languages. Instead of a single comparison that yields flags for less than, greater than, and equality, the compiler will emit two comparisons.</li>
 <li>Key comparisons can be expensive.</li>
 </ol>
 
@@ -198,7 +198,7 @@ At the top of each loop we check to see if the current node is null. If it is we
 </p>
 
 <p>
-This technique can be used to speed up the basic array search we started with. If you put an additional element at the end of the array, the sentinel, and set it to the value you are looking for, the algorithm no longer has to check a position counter step by step and can instead just check if the value is found. When the element is not in the real array you will instead find the sentinel and one more additional check is needed, usually by taking the address of that last node to see if it is the sentinel or not.
+This technique can be used to speed up the basic array search we started with. If you put an additional element at the end of the array, the sentinel, and set it to the value you are looking for, the algorithm no longer has to check a position counter step by step and can instead just check if the value is found. When the element is not in the real array you will instead find the sentinel, and one additional check is needed, usually by checking the index or address of that last element to see if it is the sentinel or not.
 </p>
 
 
@@ -209,7 +209,7 @@ This technique can be used to speed up the basic array search we started with. I
     initialValues: [12, 6, 14, 1, 9],
     searchType: 'sentinel',
     searchKey: 6,
-    title: 'Basic Linear Search (Unsorted Array)',
+    title: 'Sentinel Search (Unsorted Array)',
     showControls: true,
     showLog: true,
     logCollapsible: true
@@ -228,7 +228,7 @@ In this example the value is not present and we instead find the sentinel.
     initialValues: [12, 14, 1, 9],
     searchType: 'sentinel',
     searchKey: 6,
-    title: 'Basic Linear Search (Unsorted Array)',
+    title: 'Sentinel Search (Unsorted Array)',
     showControls: true,
     showLog: true,
     logCollapsible: true
@@ -254,7 +254,7 @@ Exactly the same technique works for trees as you can see below.
 </script>
 
 <p>
-Whilst there is some extra work to do when building the tree the member test function has only one minor change: instead of checking for null node pointers we only need to check for equality. Once we have found a node equal to the one we are looking for need one additional pointer check to see if it is the sentinel or not.
+Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers we only need to check for equality. Once we have found a node equal to the one we are looking for, we need one additional pointer check to see if it is the sentinel or not.
 </p>
 
 <div class="org-src-container">
@@ -283,7 +283,7 @@ The sentinel technique has no single credited inventor—it is classic early-com
 <h3 id="orgf943126">Two-way search</h3>
 <div class="outline-text-3" id="text-orgf943126">
 <p>
-Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating point keys are used, and these are certainly more expensive than simple integer comparisions. String keys can be even slower.
+Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons. String keys can be even slower.
 </p>
 
 <p>
@@ -291,11 +291,11 @@ For this reason we expect a search that reduces key comparisons rather than poin
 </p>
 
 <p>
-At each step we check only if the search key is less than the current key. If it is less we need to look left, but if it is greater or equal we go the right. Because we don't do an equality check here we <b>can never exit early</b>, we always descend the whole tree, and we also don't know if we saw the candidate yet, we only know we found a key that was greater than <b>or equal</b> to the target. Therefore every time we go right we update a pointer to the current node as a potential candidate. When we get to the bottom of the tree we can do one more equality check to see if the candidate was the search key or not.
+At each step we check only if the search key is less than the current key. If it is less we need to look left, but if it is greater or equal we go right. Because we don't do an equality check here we <b>can never exit early</b>; we always descend the whole tree, and we also don't know if we saw the candidate yet—we only know the target is greater than <b>or equal</b> to the current node's key. Therefore every time we go right we update a pointer to the current node as a potential candidate. When we get to the bottom of the tree we can do one more equality check to see if the candidate was the search key or not.
 </p>
 
 <p>
-Perhaps the trickiest part of this algorithm is understanding why it works, or why don't we miss or overwrite the correct the candidate? Andersson puts it well:
+Perhaps the trickiest part of this algorithm is understanding why it works, or why we don't miss or overwrite the correct candidate. Andersson puts it well:
 </p>
 
 <blockquote>
@@ -388,7 +388,7 @@ To test his hypothesis empirically, Andersson implemented all three search proce
 <li><b>DEC VAX-11/780</b> (Digital Ada compiler, <code>DIGITS(18)</code> keys): The classic 1977 32-bit CISC minicomputer (<code>5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)</code> demands 18 decimal digits of precision (128-bit <code>H_floating</code>), making floating-point comparisons especially expensive—and an ideal stress test for key-comparison overhead.</li>
 </ul>
 
-<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem; margin: 1.5rem 0;">
   <figure style="margin: 0; text-align: center;">
     <img src="../../../images/vax%2011%20slash%20780.jpg"
          alt="DEC VAX-11/780 minicomputer"
@@ -401,7 +401,18 @@ To test his hypothesis empirically, Andersson implemented all three search proce
          style="height: 240px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
     <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">IBM PS/2 Model 55 SX (1989)</figcaption>
   </figure>
+  <figure style="margin: 0; text-align: center;">
+    <a href="https://www.ricomputermuseum.org/collections-gallery/equipment/sun-microsystems-3280">
+      <img src="../../../images/sun-3-280.jpg"
+           alt="Sun Microsystems 3/280 in its rack"
+           style="height: 240px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+    </a>
+    <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);"><a href="https://www.ricomputermuseum.org/collections-gallery/equipment/sun-microsystems-3280">Sun 3/280</a></figcaption>
+  </figure>
 </div>
+<p style="margin-top: -0.75rem; margin-bottom: 1.5rem; text-align: center; font-size: 0.85rem; font-style: italic; color: var(--secondary-text-color, #64748b);">
+  The image shows a <a href="https://www.ricomputermuseum.org/collections-gallery/equipment/sun-microsystems-3280">Sun 3/280</a> in its rack (source: Rhode Island Computer Museum), but it was upgraded from a 3/180 and is the nearest I could find to an image of that machine.
+</p>
 
 <p>
 For each machine, Andersson tested two tree shapes—a <b>randomly built tree</b> (constructed via random insertions) and a <b>perfectly balanced tree*—each containing *5,000</b> floating-point elements:
@@ -485,12 +496,7 @@ Comparing these numbers to Andersson's 1991 results reveals both staggering hard
 <li><b>Random trees — a modern plot twist:</b> On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well. Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.</li>
 <li><b>Modern Three-Way comparison:</b> Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.</li>
 </ul>
-</div>
-</div>
 
-<div id="outline-container-orgc6edb05" class="outline-3">
-<h3 id="orgc6edb05">Conclusion</h3>
-<div class="outline-text-3" id="text-orgc6edb05">
 <p>
 ©2026 Justin Heyes-Jones. All Rights Reserved
 </p>
