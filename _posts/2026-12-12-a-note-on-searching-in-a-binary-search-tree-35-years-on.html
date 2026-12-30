@@ -18,7 +18,7 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <h3 id="org5f7ad71">Introduction</h3>
 <div class="outline-text-3" id="text-org5f7ad71">
 <p>
-The star of this post is Arne Andersson, a Swedish professor who was at Upsala University in the 90's where he made substantial contributions to searching trees. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
+The star of this post is Arne Andersson, a Swedish professor who was at Lund University in the 90's (and later Upsala). He made substantial contributions to searching trees including his own tree variant <b>AA Trees</b>. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading Purely Function Data Structures by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 </p>
 
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -379,7 +379,43 @@ Here is the code in Zig for two-way search. Note that the recursive version can 
 <h3 id="org1bf8a69">Benchmark methodology</h3>
 <div class="outline-text-3" id="text-org1bf8a69">
 <p>
-TODO insert the methods used by Andersson to create the data and what benchmarks were run. use the images of computers from the images folder (hint the newer images are relevant). briefly describe the hardware used by Andersson, and its floating point capabilities
+To test his hypothesis empirically, Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available at Lund University:
+</p>
+
+<ul class="org-ul">
+<li><b>Sun 3/180</b> (Sun Modula-2 2.2 with maximum optimization, <code>REAL</code> keys): A late-1980s Unix workstation built around a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.</li>
+<li><b>IBM PS/2 Model 55 SX</b> (Turbo Pascal 5.5, <code>DOUBLE</code> keys): A 1989 business PC running a 16 MHz Intel 80386SX (32-bit internals with a 16-bit external data bus) fitted with an Intel 80387SX math coprocessor for hardware 64-bit IEEE 754 floating-point arithmetic.</li>
+<li><b>DEC VAX-11/780</b> (Digital Ada compiler, <code>DIGITS(18)</code> keys): The classic 1977 32-bit CISC minicomputer (<code>5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)</code> demands 18 decimal digits of precision (128-bit <code>H_floating</code>), making floating-point comparisons especially expensive—and an ideal stress test for key-comparison overhead.</li>
+</ul>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
+  <figure style="margin: 0; text-align: center;">
+    <img src="../../../images/vax%2011%20slash%20780.jpg"
+         alt="DEC VAX-11/780 minicomputer"
+         style="height: 240px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+    <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">DEC VAX-11/780 (1977)</figcaption>
+  </figure>
+  <figure style="margin: 0; text-align: center;">
+    <img src="../../../images/ibm%20ps2.avif"
+         alt="IBM PS/2 Model 55 SX personal computer"
+         style="height: 240px; width: auto; max-width: 100%; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+    <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">IBM PS/2 Model 55 SX (1989)</figcaption>
+  </figure>
+</div>
+
+<p>
+For each machine, Andersson tested two tree shapes—a <b>randomly built tree</b> (constructed via random insertions) and a <b>perfectly balanced tree*—each containing *5,000</b> floating-point elements:
+</p>
+
+<ol class="org-ol">
+<li>Construct the 5,000-element tree and copy its keys into a search array.</li>
+<li>Start the timer and perform <b>100,000</b> searches, looking up every element in the array the same number of times (20 times each).</li>
+<li>Stop the timer.</li>
+<li>Repeat the entire process <b>5 times</b> and compute the mean and standard deviation of the measured CPU times.</li>
+</ol>
+
+<p>
+For <b>unsuccessful searches</b>, the exact same procedure was followed except the search array was populated with missing keys: the <i>i</i>-th lookup key was the midpoint between the <i>i</i>-th and <i>(i+1)</i>-th keys in the tree, with the final key chosen larger than all elements in the tree.
 </p>
 </div>
 </div>
@@ -388,18 +424,33 @@ TODO insert the methods used by Andersson to create the data and what benchmarks
 <h3 id="org06766db">Andersson's benchmark results</h3>
 <div class="outline-text-3" id="text-org06766db">
 <p>
-TODO insert Andersson's results in the same visual style as mine (benchmark<sub>heatmap</sub>)
+The charts below visualize the average search times (in microseconds per search, on a log scale) from Table 1 of Andersson's 1991 paper.
+</p>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/andersson_1991_heatmap.png"
+       alt="Benchmark Heatmap (Mean Time, Log Scale): Andersson (1991) Float Keys"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Andersson (1991) mean search times (µs/op, log scale) across all three machines and search variants.</figcaption>
+</figure>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/andersson_1991_facet_grid.png"
+       alt="BST Search Performance — Andersson (1991) Float Keys (N=5,000, M=100,000, 5 runs)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison of Standard, Sentinel, and Two-Way search by tree shape and search outcome.</figcaption>
+</figure>
+
+<p>
+A few key points stand out from Andersson's numbers:
 </p>
 
 <ul class="org-ul">
-<li>Standard deviations: less than 5% for random trees and less than 1% for perfectly balanced trees.</li>
-<li>Summary speedup: 26–44% speedup for two-way comparisons.</li>
-<li>Other tree sizes: mentioned as also tested with the same speedup, but no numbers or tables are published for them.</li>
+<li><b>Consistent speedup (26–44%):</b> Two-way search beat standard search in every single benchmark configuration, cutting mean search time by 26–44%.</li>
+<li><b>Faster than balancing the tree:</b> On average, switching from standard search to two-way search on a <i>random</i> tree improved performance more than perfectly balancing the tree did (for example, on the VAX-11/780, two-way search on a random tree took 2,886 µs vs. 3,504 µs for standard search on a balanced tree).</li>
+<li><b>Sentinel search disappointed:</b> Eliminating null-pointer checks gave only marginal gains on the Sun 3/180 and was actually slightly <i>slower</i> than standard search on the VAX-11/780 and for unsuccessful searches on the IBM PS/2—confirming that reducing key comparisons mattered far more than reducing pointer checks.</li>
+<li><b>Low variance &amp; generality:</b> Standard deviations were under 5% for random trees and under 1% for perfectly balanced trees. Andersson also notes that he ran the same benchmarks on other tree sizes and observed the same speedup, though no separate tables were published for them.</li>
 </ul>
-
-<p>
-<img src="/../images/benchmark_heatmap.png" alt="Benchmark Heatmap" title="" />
-</p>
 </div>
 </div>
 
@@ -407,8 +458,33 @@ TODO insert Andersson's results in the same visual style as mine (benchmark<sub>
 <h3 id="org9d632d7">2026/2027 benchmark results</h3>
 <div class="outline-text-3" id="text-org9d632d7">
 <p>
-<img src="/../images/benchmark_heatmap.png" alt="Benchmark Heatmap" title="" />
+To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 <code>f32</code> keys, M = 100,000 lookups, 10 runs, reporting median time in <b>nanoseconds</b> per search) across four modern CPUs: an <b>Intel Core i5-7500T</b>, <b>Apple M1 Pro</b>, <b>AMD Ryzen 7 7700X</b>, and <b>Apple M4 Pro</b>. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (<b>Three-Way</b>) using Zig's built-in three-way comparison.
 </p>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/f32_heatmap.png"
+       alt="Benchmark Heatmap (Median Time): f32 Keys across modern CPUs"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Modern benchmark median search times (ns/op) for <code>f32</code> keys across four CPUs and four search variants.</figcaption>
+</figure>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/f32_facet_grid.png"
+       alt="BST Search Performance — f32 Keys (N=5,000, M=100,000, 10 runs)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison of Standard, Sentinel, Two-Way, and Three-Way search on modern hardware.</figcaption>
+</figure>
+
+<p>
+Comparing these numbers to Andersson's 1991 results reveals both staggering hardware progress and a few surprises:
+</p>
+
+<ul class="org-ul">
+<li><b>35 years of CPU progress (thousands of times faster):</b> Notice the change in units—Andersson's results are in <b>microseconds</b> (µs), whereas modern results are in <b>nanoseconds</b> (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780—roughly <b>4,000× faster</b> than the Sun 3/180 and <b>100,000× faster</b> than the VAX-11/780.</li>
+<li><b>Balanced trees — Two-Way and Sentinel dominate (~2× faster):</b> On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, <b>Sentinel search</b> is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).</li>
+<li><b>Random trees — a modern plot twist:</b> On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well. Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.</li>
+<li><b>Modern Three-Way comparison:</b> Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.</li>
+</ul>
 </div>
 </div>
 
