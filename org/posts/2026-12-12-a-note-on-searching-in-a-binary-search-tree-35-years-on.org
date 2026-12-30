@@ -102,7 +102,7 @@ Sorting helps with subsequent searches but doesn't help with the problem of addi
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
   <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-color); margin-bottom: 0.5rem;">Side note</div>
   <p style="margin-bottom: 0.75rem; font-size: 0.95rem; color: var(--text-color);">
-    Binary search trees are usually not the first choice for the <em>set</em> use case today. Zig's standard library, for example, leans on hash tables (<code>std.AutoHashMap</code>, <code>std.ArrayHashMap</code>) and omits a general-purpose sorted map or set—its only tree is an intrusive randomized BST (<code>std.Treap</code>). Rust provides both a hash table (<code>HashSet</code>) and a cache-friendly B-Tree (<code>BTreeSet</code>) depending on your needs. C++ has <code>std::set</code>, which all major standard libraries implement as a red-black tree, alongside <code>std::unordered_set</code> (added in C++11) when ordering isn't required.
+    Binary search trees are usually not the first choice for the <em>set</em> use case today. Zig's standard library, for example, leans on hash tables (<code>std.AutoHashMap</code>, <code>std.ArrayHashMap</code>) and omits a general-purpose sorted map or set. Its only tree is an intrusive randomized BST (<code>std.Treap</code>). Rust provides both a hash table (<code>HashSet</code>) and a cache-friendly B-Tree (<code>BTreeSet</code>) depending on your needs. C++ has <code>std::set</code>, which all major standard libraries implement as a red-black tree, alongside <code>std::unordered_set</code> (added in C++11) when ordering isn't required.
   </p>
   <p style="margin-bottom: 0; font-size: 0.95rem; color: var(--text-color);">
     Even so, ordered trees were a workhorse in the 90s and remain indispensable whenever you need capabilities a hash table can't offer: range queries (such as fetching all events between two timestamps), predecessor/successor lookups (<code>lower_bound</code> / <code>upper_bound</code> for timers or address ranges), and maintaining live min/max order—for instance, the Linux kernel's scheduler uses a red-black tree to pick the next task by virtual runtime, and trading order books use ordered trees to match bids and asks by price level.
@@ -132,7 +132,7 @@ As shown below a binary tree is built and maintained with the invariant that eve
 
 My Zig implementation is written as below. Whilst I wrote it as a simple loop you can also write it as the second, recursive version. When working with data with repeating structure like a tree a recursive solution is often easier to write and I have verified that it will be turned into a loop anyway when compiled via LLVM and ~ReleaseFast~ optimization mode. The recursive version is show below also for completeness but since the code is identical I did not benchmark it separately.
 
-TODO add a link to the code in the github repo and a comment that all the code and notes and benchmarks can be found there.
+All of the Zig source code, notes, and benchmark scripts from this post can be found in the [[https://github.com/justinhj/bst-blog][justinhj/bst-blog]] repository on GitHub.
 
 #+BEGIN_SRC zig
 pub fn member(x: T, t: Tree) bool {
@@ -253,7 +253,7 @@ pub fn member(this: *This, x: T) bool {
 }
 #+END_SRC
 
-TODO insert who invented sentinel search or useful reference
+The sentinel technique has no single credited inventor—it is classic early-computing folklore. Donald Knuth documents the array version as /Algorithm Q (Quick sequential search)/ in /The Art of Computer Programming, Vol. 3: Sorting and Searching/ (Section 6.1), while the dummy sentinel node for binary search trees was popularized in Niklaus Wirth's /Algorithms + Data Structures = Programs/ (1976) and Robert Sedgewick's /Algorithms/ (1983), and later became standard in red-black tree implementations such as Cormen et al.'s /Introduction to Algorithms/ (CLRS).
 
 ** Two-way search
 
@@ -341,7 +341,10 @@ TODO insert the methods used by Andersson to create the data and what benchmarks
 
 ** Andersson's benchmark results
 
-TODO insert Andersson's results in the same visual style as mine (benchmark_heatmap)
+TODO insert Andersson's results using the two pngs
+
+results-analysis/andersson_1991_facet_grid.png
+results-analysis/andersson_1991_heatmap.png
 
 - Standard deviations: less than 5% for random trees and less than 1% for perfectly balanced trees.
 - Summary speedup: 26–44% speedup for two-way comparisons.
