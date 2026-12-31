@@ -379,11 +379,9 @@ Andersson implemented all three search procedures (standard, sentinel, and two-w
 </p>
 #+END_EXPORT
 
-TODO to continue editing in my own words
+For each of these three machines, Andersson tested two tree shapes: a *randomly built tree* (constructed via random insertions) and a *perfectly balanced tree*, each containing *5,000* floating-point elements:
 
-For each machine, Andersson tested two tree shapes—a *randomly built tree* (constructed via random insertions) and a *perfectly balanced tree*—each containing *5,000* floating-point elements:
-
-1. Construct the 5,000-element tree and copy its keys into a search array.
+1. Construct the 5,000 element tree and copy its keys into a search array.
 2. Start the timer and perform *100,000* searches, looking up every element in the array the same number of times (20 times each).
 3. Stop the timer.
 4. Repeat the entire process *5 times* and compute the mean and standard deviation of the measured CPU times.
@@ -415,11 +413,11 @@ A few key points stand out from Andersson's numbers:
 - *Consistent speedup (26–44%):* Two-way search beat standard search in every single benchmark configuration, cutting mean search time by 26–44%.
 - *Faster than balancing the tree:* On average, switching from standard search to two-way search on a /random/ tree improved performance more than perfectly balancing the tree did (for example, on the VAX-11/780, two-way search on a random tree took 2,886 µs vs. 3,504 µs for standard search on a balanced tree).
 - *Sentinel search disappointed:* Eliminating null-pointer checks gave only marginal gains on the Sun 3/180 and was actually slightly /slower/ than standard search on the VAX-11/780 and for unsuccessful searches on the IBM PS/2—confirming that reducing key comparisons mattered far more than reducing pointer checks.
-- *Low variance & generality:* Standard deviations were under 5% for random trees and under 1% for perfectly balanced trees. Andersson also notes that he ran the same benchmarks on other tree sizes and observed the same speedup, though no separate tables were published for them.
+- *Low variance & generality:* Standard deviations across runs were under 5% for random trees and under 1% for perfectly balanced trees. Andersson also notes that he ran the same benchmarks on other tree sizes and observed the same speedup, though no separate tables were published for them.
 
 ** Benchmark results 35 years later
 
-To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 ~f32~ keys, M = 100,000 lookups, 10 runs, reporting median time in *nanoseconds* per search) across four modern CPUs: an *Intel Core i5-7500T*, *Apple M1 Pro*, *AMD Ryzen 7 7700X*, and *Apple M4 Pro*. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (*Three-Way*) using Zig's built-in three-way comparison (code below).
+To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 ~f32~ keys, M = 100,000 lookups, 10 runs, reporting median time in *nanoseconds* per search) across four modern CPUs: an *Intel Core i5-7500T*, *Apple M1 Pro*, *AMD Ryzen 7 7700X*, and *Apple M4 Pro*. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (*Three-Way*) using Zig's built-in three-way comparison (see the next code block below).
 
 #+BEGIN_SRC zig
 fn order3(a: T, b: T) std.math.Order {
@@ -441,7 +439,7 @@ pub fn member3(x: T, t: Tree) bool {
 }
 #+END_SRC
 
-Note that later we will use string keys as well as numeric hence the two comparison methods; we expect this choice to be optimized at runtime based on the type value T. Although we could have implemented these as regular if expressions instead of using the library comparison methods I prefer that this makes our intent clear to the reader and the compiler.
+Note that later we will use string keys as well as numeric hence the two comparison methods; we expect the branch in ~order3~ to be optimized out at compile time based on the type value T. Although we could have implemented these as regular if expressions instead of using the library comparison methods I prefer that this makes our intent clear to the reader and the compiler.
 
 #+BEGIN_EXPORT html
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -459,11 +457,13 @@ Note that later we will use string keys as well as numeric hence the two compari
 </figure>
 #+END_EXPORT
 
-Comparing these numbers to Andersson's 1991 results reveals both staggering hardware progress and a few surprises:
+Comparing these numbers to Andersson's 1991 results reveals the incredible progress in CPU technology and a few surprises:
 
-- *35 years of CPU progress (thousands of times faster):* Notice the change in units—Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780—roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
-- *Balanced trees — Two-Way and Sentinel dominate (~2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
-- *Random trees — a modern plot twist:* On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.
-- *Modern Three-Way comparison:* Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.
+- *35 years of CPU progress (thousands of times faster):* Notice the change in units. Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780, roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
+- *Balanced trees - Two-Way and Sentinel dominate (~2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
+- *Random trees - a modern plot twist:* On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.
+- *Modern Three-Way comparison:* Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that ~on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts~.
+
+
 
 ©2026 Justin Heyes-Jones. All Rights Reserved
