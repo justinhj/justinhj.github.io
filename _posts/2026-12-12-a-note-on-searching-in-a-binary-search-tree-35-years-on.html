@@ -324,7 +324,7 @@ Here is an interactive visualization you can play with to see how the algorithm 
 <script>
   (function() {
     const twoWayTree = TreeToy.TreeToy.create('#tree-candidate', {
-      initialValues: [1, 8, 4, 12, 2, 6, 10, 14],
+      initialValues: [8, 4, 12, 2, 6, 10, 14, 1],
       treeType: 'two-way',
       searchKey: 6,
       title: 'Two-Way BST Search',
@@ -524,11 +524,332 @@ Comparing these numbers to Andersson's 1991 results reveals the incredible progr
 <ul class="org-ul">
 <li><b>35 years of CPU progress (thousands of times faster):</b> Notice the change in units. Andersson's results are in <b>microseconds</b> (µs), whereas modern results are in <b>nanoseconds</b> (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780, roughly <b>4,000× faster</b> than the Sun 3/180 and <b>100,000× faster</b> than the VAX-11/780.</li>
 <li><b>Balanced trees - Two-Way and Sentinel dominate (~2× faster):</b> On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, <b>Sentinel search</b> is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).</li>
-<li><b>Random trees - a modern plot twist:</b> On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.</li>
-<li><b>Modern Three-Way comparison:</b> Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that <code>on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts</code>.</li>
+<li><b>Random trees:</b> On randomly built trees, the advantage disappears or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (for example, 45.0-45.8 ns vs. 52.1-56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike in 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel.</li>
+<li><b>Modern Three-Way comparison:</b> Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two, showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.</li>
 </ul>
+</div>
+</div>
+
+<div id="outline-container-orgd127cca" class="outline-3">
+<h3 id="orgd127cca">Why modern CPUs flipped the script</h3>
+<div class="outline-text-3" id="text-orgd127cca">
+<p>
+On 1991 hardware, floating-point comparisons were slow off-chip or microcoded operations, so cutting comparisons in half dominated runtime. On modern CPUs, a 32-bit float comparison (<code>vucomiss</code> on x86<sub>64</sub>, <code>fcmp</code> on ARM64) takes about a single cycle. Once comparisons are nearly free, branch prediction, instruction dependencies, and pointer chasing take over.
+</p>
+</div>
+
+<div id="outline-container-org40db793" class="outline-4">
+<h4 id="org40db793">Branchless <code>cmovbe</code> and depth prediction</h4>
+<div class="outline-text-4" id="text-org40db793">
+<p>
+To see what is happening inside the CPU, I profiled all four variants on the Intel Core i5-7500T using Linux hardware performance counters via <a href="https://github.com/jnordwick/zmida">zmida</a> (full counter logs are in <a href="https://github.com/justinhj/bst-blog/tree/71c2889/results-analysis">results-analysis at commit 71c2889</a>). Each benchmark call executes 100,000 searches:
+</p>
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
 
 
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+
+<col  class="org-right" />
+
+<col  class="org-right" />
+
+<col  class="org-right" />
+
+<col  class="org-right" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Scenario</th>
+<th scope="col" class="org-left">Variant</th>
+<th scope="col" class="org-right">Throughput (ops/s)</th>
+<th scope="col" class="org-right">IPC</th>
+<th scope="col" class="org-right">Branch misses / search</th>
+<th scope="col" class="org-right">Miss rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Balanced Hit</td>
+<td class="org-left">Standard</td>
+<td class="org-right">129.13</td>
+<td class="org-right">0.384</td>
+<td class="org-right">6.78</td>
+<td class="org-right">19.6%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Hit</td>
+<td class="org-left">Three-Way</td>
+<td class="org-right">137.40</td>
+<td class="org-right">0.450</td>
+<td class="org-right">6.26</td>
+<td class="org-right">15.6%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Hit</td>
+<td class="org-left">Sentinel</td>
+<td class="org-right">228.69</td>
+<td class="org-right">0.636</td>
+<td class="org-right">0.61</td>
+<td class="org-right">4.6%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Hit</td>
+<td class="org-left">Two-Way</td>
+<td class="org-right">233.21</td>
+<td class="org-right">0.829</td>
+<td class="org-right">0.39</td>
+<td class="org-right">2.7%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Miss</td>
+<td class="org-left">Standard</td>
+<td class="org-right">118.56</td>
+<td class="org-right">0.391</td>
+<td class="org-right">7.37</td>
+<td class="org-right">19.1%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Miss</td>
+<td class="org-left">Three-Way</td>
+<td class="org-right">120.20</td>
+<td class="org-right">0.446</td>
+<td class="org-right">7.42</td>
+<td class="org-right">16.5%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Miss</td>
+<td class="org-left">Sentinel</td>
+<td class="org-right">228.74</td>
+<td class="org-right">0.734</td>
+<td class="org-right">0.41</td>
+<td class="org-right">2.6%</td>
+</tr>
+
+<tr>
+<td class="org-left">Balanced Miss</td>
+<td class="org-left">Two-Way</td>
+<td class="org-right">233.16</td>
+<td class="org-right">0.830</td>
+<td class="org-right">0.39</td>
+<td class="org-right">2.7%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Hit</td>
+<td class="org-left">Standard</td>
+<td class="org-right">110.55</td>
+<td class="org-right">0.427</td>
+<td class="org-right">7.27</td>
+<td class="org-right">15.9%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Hit</td>
+<td class="org-left">Three-Way</td>
+<td class="org-right">117.19</td>
+<td class="org-right">0.494</td>
+<td class="org-right">6.78</td>
+<td class="org-right">13.0%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Hit</td>
+<td class="org-left">Sentinel</td>
+<td class="org-right">129.12</td>
+<td class="org-right">0.447</td>
+<td class="org-right">1.03</td>
+<td class="org-right">6.2%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Hit</td>
+<td class="org-left">Two-Way</td>
+<td class="org-right">119.03</td>
+<td class="org-right">0.516</td>
+<td class="org-right">1.03</td>
+<td class="org-right">5.9%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Miss</td>
+<td class="org-left">Standard</td>
+<td class="org-right">101.41</td>
+<td class="org-right">0.426</td>
+<td class="org-right">7.63</td>
+<td class="org-right">15.3%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Miss</td>
+<td class="org-left">Three-Way</td>
+<td class="org-right">102.46</td>
+<td class="org-right">0.475</td>
+<td class="org-right">7.84</td>
+<td class="org-right">13.8%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Miss</td>
+<td class="org-left">Sentinel</td>
+<td class="org-right">110.89</td>
+<td class="org-right">0.437</td>
+<td class="org-right">1.02</td>
+<td class="org-right">5.5%</td>
+</tr>
+
+<tr>
+<td class="org-left">Random Miss</td>
+<td class="org-left">Two-Way</td>
+<td class="org-right">118.80</td>
+<td class="org-right">0.516</td>
+<td class="org-right">1.03</td>
+<td class="org-right">5.9%</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+The numbers explain both halves of the <code>f32</code> results:
+</p>
+
+<ul class="org-ul">
+<li><b>Why Two-Way and Sentinel win on balanced trees:</b> Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (<code>cmovbe</code> / <code>setbe</code> on x86<sub>64</sub>, <code>csel</code> on ARM64), leaving only the loop-exit check as a branch. In a 5,000-node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to <b>0.39 misses per search</b> (more than doubling IPC from 0.384 to 0.829).</li>
+<li><b>Why random trees hurt Two-Way and Sentinel:</b> In the random 5,000-node tree, leaf depths vary widely (from depth 5 down to 27). The loop-exit branch is no longer predictable (jumping from 0.39 to <b>1.03 misses per search</b>). On wide out-of-order cores like the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, there is a second penalty: a branchless <code>cmov~/~csel</code> creates a hard data dependency on each pointer load, preventing the CPU from speculating ahead down the pointer chase. Standard and Three-Way can speculate past branches and exit early on hits, which lets them beat Two-Way on Apple Silicon random trees.</li>
+</ul>
+</div>
+</div>
+
+<div id="outline-container-orgc86f1af" class="outline-4">
+<h4 id="orgc86f1af">How <code>?f32</code> vs. <code>?*Node</code> changed x86<sub>64</sub> codegen</h4>
+<div class="outline-text-4" id="text-orgc86f1af">
+<p>
+One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of <code>member2</code>, I stored the candidate value directly (<code>var candidate: ?T = null</code>) instead of a pointer to the node (<code>var candidate: ?*Node = null</code>) as in Andersson's Figure 3.
+</p>
+
+<p>
+On x86<sub>64</sub> without AVX-512 (such as the Intel i5-7500T and Xeon Haswell), an <code>f32</code> lives in an <code>xmm</code> register, and there is no floating-point <code>cmov</code> instruction that reads <code>EFLAGS</code>. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 <code>jbe</code> branch on every node, producing a ~20-21.6% branch miss rate and putting Two-Way in last place.
+</p>
+
+<p>
+Switching <code>candidate</code> to <code>?*Node</code> (<a href="https://github.com/justinhj/bst-blog/commit/33cfeae">commit 33cfeae</a>) moved it into a general-purpose register, unlocking integer <code>cmovbe</code> and collapsing the inner loop to 8 branchless instructions:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-asm"><span style="color: #feacd0;">vmovss</span>   <span style="color: #b6a0ff;">xmm1</span>, DWORD PTR [r8+0x10]
+<span style="color: #feacd0;">xor</span>      <span style="color: #b6a0ff;">r10d</span>, r10d
+<span style="color: #feacd0;">vucomiss</span> <span style="color: #b6a0ff;">xmm1</span>, xmm0
+<span style="color: #feacd0;">cmovbe</span>   <span style="color: #b6a0ff;">r9</span>, r8                    <span style="color: #a8a8a8;">; </span><span style="color: #a8a8a8;">branchless candidate = curr</span>
+<span style="color: #feacd0;">setbe</span>    <span style="color: #b6a0ff;">r10b</span>                      <span style="color: #a8a8a8;">; </span><span style="color: #a8a8a8;">0 = left, 1 = right</span>
+<span style="color: #feacd0;">mov</span>      <span style="color: #b6a0ff;">r8</span>, QWORD PTR [r8+r10*8]  <span style="color: #a8a8a8;">; </span><span style="color: #a8a8a8;">branchless child step</span>
+<span style="color: #feacd0;">test</span>     <span style="color: #b6a0ff;">r8</span>, r8
+<span style="color: #feacd0;">jne</span>      <span style="color: #b6a0ff;">loop</span>
+</pre>
+</div>
+
+<p>
+That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.39 misses/search), taking it from last place to fastest on the i5-7500T and producing a 2.2x to 2.4x speedup on balanced <code>f32</code> trees on x86<sub>64</sub> Xeon.
+</p>
+</div>
+</div>
+</div>
+
+<div id="outline-container-org8582086" class="outline-3">
+<h3 id="org8582086">Testing Andersson's premise with expensive keys (64-byte strings)</h3>
+<div class="outline-text-3" id="text-org8582086">
+<p>
+With <code>f32</code> keys, comparisons are so cheap on modern CPUs that they barely register. To test Andersson's actual premise ("in the likely case that element-comparisons are more expensive than pointer operations"), I re-ran the full 4-CPU benchmark suite using 64-byte string keys in two configurations:
+</p>
+
+<ul class="org-ul">
+<li><code>SHARED_PREFIX = 0</code>: random 64-byte strings that usually differ on the first byte.</li>
+<li><code>SHARED_PREFIX = 48</code>: 64-byte strings sharing an identical 48-byte prefix, forcing every key comparison to scan at least 48 bytes before deciding.</li>
+</ul>
+</div>
+
+<div id="outline-container-org581397a" class="outline-4">
+<h4 id="org581397a">64-byte strings with no shared prefix (<code>SHARED_PREFIX = 0</code>)</h4>
+<div class="outline-text-4" id="text-org581397a">
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/string_pre0_heatmap.png"
+       alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 0B)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Median search times (ns/op) for 64-byte string keys with no shared prefix.</figcaption>
+</figure>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/string_pre0_facet_grid.png"
+       alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 0B)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison for 64-byte string keys with no shared prefix.</figcaption>
+</figure>
+
+<p>
+With <code>SHARED_PREFIX = 0</code>, native <b>Three-Way</b> (<code>std.mem.order</code>) wins 14 of the 16 cells, achieving the single-comparison advantage that Andersson noted 1991 programming languages lacked. Unsuccessful searches are 1.5x to 2x slower than hits across every variant because our miss keys share 63 of 64 bytes with a real key before differing at the final byte. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard on Apple Silicon.
+</p>
+</div>
+</div>
+
+<div id="outline-container-org9f1f9d0" class="outline-4">
+<h4 id="org9f1f9d0">64-byte strings with a 48-byte shared prefix (<code>SHARED_PREFIX = 48</code>)</h4>
+<div class="outline-text-4" id="text-org9f1f9d0">
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/string_pre48_heatmap.png"
+       alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 48B)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Median search times (ns/op) for 64-byte string keys sharing a 48-byte prefix.</figcaption>
+</figure>
+
+<figure style="margin: 1.5rem 0; text-align: center;">
+  <img src="../../../images/string_pre48_facet_grid.png"
+       alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 48B)"
+       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison for 64-byte string keys sharing a 48-byte prefix.</figcaption>
+</figure>
+
+<p>
+Once 48 shared prefix bytes make every key comparison expensive, Standard search falls far behind on every CPU, confirming Andersson's core premise:
+</p>
+
+<ul class="org-ul">
+<li><b>Two-Way beats Standard everywhere:</b> Two-Way cuts runtime by 19% to 49% over Standard in all 16 cells. On the Intel i5-7500T, Two-Way sweeps all four scenarios and even reproduces Andersson's "faster than balancing" result (Random Two-Way takes 705.6 ns on hits and 779.3 ns on misses, beating Balanced Standard at 924.3 ns and 1,162.6 ns).</li>
+<li><b>Native Three-Way wins on newer CPUs:</b> On the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, Zig's native Three-Way (<code>std.mem.order</code>) sweeps all 12 cells and beats Balanced Standard even on random trees (for example, M4 Pro Random Three-Way takes 312.7 ns on hits vs. 363.6 ns for Balanced Standard).</li>
+<li><b>SIMD-backed Sentinel surprises again:</b> In Zig, Sentinel's equality loop uses <code>std.mem.eql</code>, which lowers to vectorized SIMD instructions. As a result, Sentinel runs 25% to 42% faster than Standard in every <code>SHARED_PREFIX = 48</code> cell, overturning Andersson's 1991 finding that sentinels gave no speedup.</li>
+<li><b>CPU ranking shifts on strings:</b> While the Apple M4 Pro led every <code>f32</code> benchmark, the AMD Ryzen 7 7700X takes first place across every string-key benchmark (both <code>SHARED_PREFIX = 0</code> and <code>SHARED_PREFIX = 48</code>).</li>
+</ul>
+</div>
+</div>
+</div>
+
+<div id="outline-container-org2c9aba9" class="outline-3">
+<h3 id="org2c9aba9">Conclusion</h3>
+<div class="outline-text-3" id="text-org2c9aba9">
+<p>
+Repeating Andersson's 1991 experiment 35 years later shows both how much faster hardware has become (roughly 4,000x faster than his Sun 3/180 and 100,000x faster than his VAX-11/780) and how much the underlying cost model has shifted.
+</p>
+
+<p>
+In 1991, reducing key comparisons was the main lever. Today, for cheap scalar keys like <code>f32</code>, comparisons cost almost nothing, and performance is governed by branch predictability, compiler codegen (as the <code>?f32</code> to <code>?*Node</code> change showed), and tree shape. For expensive keys like long shared-prefix strings, Andersson's premise holds up: Standard search collapses when it compares keys twice per node, and both Two-Way and modern native Three-Way comparisons deliver large speedups.
+</p>
+
+<p>
+A few practical takeaways if you are implementing a binary search tree today:
+</p>
+
+<ul class="org-ul">
+<li><b>Two-Way search fits balanced trees well:</b> Balanced trees (AVL, red-black, or AA trees) keep path lengths short and uniform, which puts Two-Way search right in its sweet spot for both branchless codegen and hardware loop prediction. This is also why C++'s <code>std::set::find</code> (in both <code>libstdc++</code> and <code>libc++</code>) is implemented as a <code>lower_bound</code>-style two-way descent using only <code>&lt;</code> and a trailing candidate pointer, followed by a single equality check at the end.</li>
+<li><b>Use native three-way comparison when your language provides it:</b> When keys are expensive to compare (such as strings) and your language gives you a single-pass three-way comparator like Zig's <code>std.mem.order</code> or Rust's <code>Ord::cmp</code>, Three-Way search gets the best of both worlds: one comparison per node and early exit on hits.</li>
+<li><b>Be careful with Sentinel search in real systems:</b> Even though Sentinel search performed surprisingly well on modern CPUs (both on balanced <code>f32</code> trees and with SIMD <code>std.mem.eql</code> on strings), writing <code>this.sentinel.value = x</code> mutates shared tree memory during a read operation. That creates a data race if multiple threads search the tree concurrently, and it rules out read-only or persistent tree structures unless you add synchronization or per-thread sentinels.</li>
+</ul>
 
 <p>
 ©2026 Justin Heyes-Jones. All Rights Reserved
