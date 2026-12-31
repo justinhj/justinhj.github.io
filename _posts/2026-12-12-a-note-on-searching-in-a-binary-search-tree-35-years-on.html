@@ -28,13 +28,12 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
   <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Professor Arne Andersson</figcaption>
 </figure>
 
-
 <p>
-What makes the paper interesting is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
+What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 </p>
 
 <p>
-In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way comparisons, something not available via compilers and instruction sets of the day.
+In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
 </p>
 
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -51,6 +50,13 @@ In this post I will walk through the three algorithms Andersson covers in his no
     <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Modern cover</figcaption>
   </figure>
 </div>
+
+<aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
+  <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-color); margin-bottom: 0.5rem;">Why Zig?</div>
+  <p style="margin-bottom: 0; font-size: 0.95rem; color: var(--text-color);">
+    Zig is a modern systems programming language that I enjoy using. It gives explicit control over low-level operations and memory management, and its toolchain is a joy to work with. You won't need to be a Zig expert to follow the logic in this post, and C, C++, or Rust would have been decent choices too, especially since later in the post we need three-way comparisons to compile down to a single comparison instruction.
+  </p>
+</aside>
 </div>
 </div>
 
@@ -95,7 +101,7 @@ Why don't we do this in practice? Because firstly arrays are static and it is ex
 </script>
 
 <p>
-Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 comparisons, a vast improvement on 1 million!
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 steps, a vast improvement on 1 million!
 </p>
 
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
@@ -156,25 +162,25 @@ All of the Zig source code, notes, and benchmark scripts from this post can be f
 
 <span style="color: #a8a8a8;">// </span><span style="color: #a8a8a8;">Recursive version</span>
 <span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member_re</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
-      <span style="color: #b6a0ff;">if</span> (t) |node| {
-          <span style="color: #b6a0ff;">if</span> (lessThan(x, node.value)) {
-              <span style="color: #b6a0ff;">return</span> member_re(x, node.left);
-          } <span style="color: #b6a0ff;">else</span> <span style="color: #b6a0ff;">if</span> (greaterThan(x, node.value)) {
-              <span style="color: #b6a0ff;">return</span> member_re(x, node.right);
-          } <span style="color: #b6a0ff;">else</span> {
-              <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">true</span>;
-          }
-      }
-      <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+    <span style="color: #b6a0ff;">if</span> (t) |node| {
+        <span style="color: #b6a0ff;">if</span> (lessThan(x, node.value)) {
+            <span style="color: #b6a0ff;">return</span> member_re(x, node.left);
+        } <span style="color: #b6a0ff;">else</span> <span style="color: #b6a0ff;">if</span> (greaterThan(x, node.value)) {
+            <span style="color: #b6a0ff;">return</span> member_re(x, node.right);
+        } <span style="color: #b6a0ff;">else</span> {
+            <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">true</span>;
+        }
+    }
+    <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
 }
 </pre>
 </div>
 </div>
 </div>
 
-<div id="outline-container-org2802152" class="outline-3">
-<h3 id="org2802152">Andersson's problem</h3>
-<div class="outline-text-3" id="text-org2802152">
+<div id="outline-container-org8664d51" class="outline-3">
+<h3 id="org8664d51">How can we make this faster?</h3>
+<div class="outline-text-3" id="text-org8664d51">
 <p>
 Andersson notes that since this is a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
 </p>
@@ -254,7 +260,7 @@ Exactly the same technique works for trees as you can see below.
 </script>
 
 <p>
-Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers we only need to check for equality. Once we have found a node equal to the one we are looking for, we need one additional pointer check to see if it is the sentinel or not.
+Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers on every step, the loop terminates on equality (x == curr.value).
 </p>
 
 <div class="org-src-container">
@@ -283,7 +289,7 @@ The sentinel technique has no single credited inventor—it is classic early-com
 <h3 id="orgf943126">Two-way search</h3>
 <div class="outline-text-3" id="text-orgf943126">
 <p>
-Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons. String keys can be even slower.
+Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons on the hardware used in the 1991 paper. String keys can be even slower.
 </p>
 
 <p>
@@ -318,7 +324,7 @@ Here is an interactive visualization you can play with to see how the algorithm 
 <script>
   (function() {
     const twoWayTree = TreeToy.TreeToy.create('#tree-candidate', {
-      initialValues: [8, 4, 12, 2, 6, 10, 14],
+      initialValues: [1, 8, 4, 12, 2, 6, 10, 14],
       treeType: 'two-way',
       searchKey: 6,
       title: 'Two-Way BST Search',
@@ -379,13 +385,13 @@ Here is the code in Zig for two-way search. Note that the recursive version can 
 <h3 id="org1bf8a69">Benchmark methodology</h3>
 <div class="outline-text-3" id="text-org1bf8a69">
 <p>
-To test his hypothesis empirically, Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available at Lund University:
+Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available to him at Lund University:
 </p>
 
 <ul class="org-ul">
-<li><b>Sun 3/180</b> (Sun Modula-2 2.2 with maximum optimization, <code>REAL</code> keys): A late-1980s Unix workstation built around a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.</li>
+<li><b>Sun 3/180</b> (Sun Modula-2 2.2 with maximum optimization, <code>REAL</code> keys): A late-1980s Unix workstation with a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.</li>
 <li><b>IBM PS/2 Model 55 SX</b> (Turbo Pascal 5.5, <code>DOUBLE</code> keys): A 1989 business PC running a 16 MHz Intel 80386SX (32-bit internals with a 16-bit external data bus) fitted with an Intel 80387SX math coprocessor for hardware 64-bit IEEE 754 floating-point arithmetic.</li>
-<li><b>DEC VAX-11/780</b> (Digital Ada compiler, <code>DIGITS(18)</code> keys): The classic 1977 32-bit CISC minicomputer (<code>5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)</code> demands 18 decimal digits of precision (128-bit <code>H_floating</code>), making floating-point comparisons especially expensive—and an ideal stress test for key-comparison overhead.</li>
+<li><b>DEC VAX-11/780</b> (Digital Ada compiler, <code>DIGITS(18)</code> keys): Fro 1977, a 32-bit CISC minicomputer the size of a refrigerator (<code>5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)</code> demands 18 decimal digits of precision (128-bit <code>H_floating</code>), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.</li>
 </ul>
 
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem; margin: 1.5rem 0;">
@@ -412,6 +418,10 @@ To test his hypothesis empirically, Andersson implemented all three search proce
 </div>
 <p style="margin-top: -0.75rem; margin-bottom: 1.5rem; text-align: center; font-size: 0.85rem; font-style: italic; color: var(--secondary-text-color, #64748b);">
   The image shows a <a href="https://www.ricomputermuseum.org/collections-gallery/equipment/sun-microsystems-3280">Sun 3/280</a> in its rack (source: Rhode Island Computer Museum), but it was upgraded from a 3/180 and is the nearest I could find to an image of that machine.
+</p>
+
+<p>
+TODO to continue editing in my own words
 </p>
 
 <p>
@@ -465,11 +475,36 @@ A few key points stand out from Andersson's numbers:
 </div>
 </div>
 
-<div id="outline-container-org9d632d7" class="outline-3">
-<h3 id="org9d632d7">2026/2027 benchmark results</h3>
-<div class="outline-text-3" id="text-org9d632d7">
+<div id="outline-container-orgcabafca" class="outline-3">
+<h3 id="orgcabafca">Benchmark results 35 years later</h3>
+<div class="outline-text-3" id="text-orgcabafca">
 <p>
-To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 <code>f32</code> keys, M = 100,000 lookups, 10 runs, reporting median time in <b>nanoseconds</b> per search) across four modern CPUs: an <b>Intel Core i5-7500T</b>, <b>Apple M1 Pro</b>, <b>AMD Ryzen 7 7700X</b>, and <b>Apple M4 Pro</b>. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (<b>Three-Way</b>) using Zig's built-in three-way comparison.
+To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 <code>f32</code> keys, M = 100,000 lookups, 10 runs, reporting median time in <b>nanoseconds</b> per search) across four modern CPUs: an <b>Intel Core i5-7500T</b>, <b>Apple M1 Pro</b>, <b>AMD Ryzen 7 7700X</b>, and <b>Apple M4 Pro</b>. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (<b>Three-Way</b>) using Zig's built-in three-way comparison (code below).
+</p>
+
+<div class="org-src-container">
+<pre class="src src-zig"><span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">order3</span>(<span style="color: #00d3d0;">a</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">b</span>: <span style="color: #6ae4b9;">T</span>) std.math.Order {
+    <span style="color: #b6a0ff;">if</span> (T == []<span style="color: #b6a0ff;">const</span> <span style="color: #6ae4b9;">u8</span>) <span style="color: #b6a0ff;">return</span> std.mem.order(<span style="color: #6ae4b9;">u8</span>, a, b);
+      <span style="color: #b6a0ff;">return</span> std.math.order(a, b);
+}
+
+<span style="color: #b6a0ff;">pub</span> <span style="color: #b6a0ff;">fn</span> <span style="color: #feacd0;">member3</span>(<span style="color: #00d3d0;">x</span>: <span style="color: #6ae4b9;">T</span>, <span style="color: #00d3d0;">t</span>: <span style="color: #6ae4b9;">Tree</span>) <span style="color: #6ae4b9;">bool</span> {
+    <span style="color: #b6a0ff;">var</span> <span style="color: #00d3d0;">node</span> = t;
+    <span style="color: #b6a0ff;">while</span> (node) |curr| {
+        <span style="color: #b6a0ff;">const</span> <span style="color: #00d3d0;">compare</span> = order3(x, curr.value);
+        <span style="color: #b6a0ff;">switch</span> (compare) {
+            .lt =&gt; node = curr.left,
+            .gt =&gt; node = curr.right,
+            .eq =&gt; <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">true</span>,
+        }
+    }
+    <span style="color: #b6a0ff;">return</span> <span style="color: #00bcff;">false</span>;
+}
+</pre>
+</div>
+
+<p>
+Note that later we will use string keys as well as numeric hence the two comparison methods; we expect this choice to be optimized at runtime based on the type value T. Although we could have implemented these as regular if expressions instead of using the library comparison methods I prefer that this makes our intent clear to the reader and the compiler.
 </p>
 
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -493,7 +528,7 @@ Comparing these numbers to Andersson's 1991 results reveals both staggering hard
 <ul class="org-ul">
 <li><b>35 years of CPU progress (thousands of times faster):</b> Notice the change in units—Andersson's results are in <b>microseconds</b> (µs), whereas modern results are in <b>nanoseconds</b> (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780—roughly <b>4,000× faster</b> than the Sun 3/180 and <b>100,000× faster</b> than the VAX-11/780.</li>
 <li><b>Balanced trees — Two-Way and Sentinel dominate (~2× faster):</b> On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, <b>Sentinel search</b> is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).</li>
-<li><b>Random trees — a modern plot twist:</b> On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well. Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.</li>
+<li><b>Random trees — a modern plot twist:</b> On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually <i>beat</i> Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.</li>
 <li><b>Modern Three-Way comparison:</b> Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.</li>
 </ul>
 

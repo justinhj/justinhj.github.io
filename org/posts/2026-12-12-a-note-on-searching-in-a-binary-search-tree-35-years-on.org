@@ -33,10 +33,9 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 </figure>
 #+END_EXPORT
 
+What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 
-What makes the paper interesting is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
-
-In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have written his algorithms in Zig, carefully reproducing his methods, as well as a fourth implementation that uses modern three-way comparisons, something not available via compilers and instruction sets of the day.
+In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -53,6 +52,15 @@ In this post I will walk through the three algorithms Andersson covers in his no
     <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Modern cover</figcaption>
   </figure>
 </div>
+#+END_EXPORT
+
+#+BEGIN_EXPORT html
+<aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
+  <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-color); margin-bottom: 0.5rem;">Why Zig?</div>
+  <p style="margin-bottom: 0; font-size: 0.95rem; color: var(--text-color);">
+    Zig is a modern systems programming language that I enjoy using. It gives explicit control over low-level operations and memory management, and its toolchain is a joy to work with. You won't need to be a Zig expert to follow the logic in this post, and C, C++, or Rust would have been decent choices too, especially since later in the post we need three-way comparisons to compile down to a single comparison instruction.
+  </p>
+</aside>
 #+END_EXPORT
 
 ** Why search Binary Search Trees
@@ -96,7 +104,7 @@ Why don't we do this in practice? Because firstly arrays are static and it is ex
     </script>
 #+END_EXPORT
 
-Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 comparisons, a vast improvement on 1 million!
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 steps, a vast improvement on 1 million!
 
 #+BEGIN_EXPORT html
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
@@ -151,20 +159,20 @@ pub fn member(x: T, t: Tree) bool {
 
 // Recursive version
 pub fn member_re(x: T, t: Tree) bool {
-      if (t) |node| {
-          if (lessThan(x, node.value)) {
-              return member_re(x, node.left);
-          } else if (greaterThan(x, node.value)) {
-              return member_re(x, node.right);
-          } else {
-              return true;
-          }
-      }
-      return false;
+    if (t) |node| {
+        if (lessThan(x, node.value)) {
+            return member_re(x, node.left);
+        } else if (greaterThan(x, node.value)) {
+            return member_re(x, node.right);
+        } else {
+            return true;
+        }
+    }
+    return false;
 }
 #+END_SRC
 
-** Andersson's problem
+** How can we make this faster?
 
 Andersson notes that since this is a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
 
@@ -236,7 +244,7 @@ Exactly the same technique works for trees as you can see below.
     </script>
 #+END_EXPORT
 
-Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers we only need to check for equality. Once we have found a node equal to the one we are looking for, we need one additional pointer check to see if it is the sentinel or not.
+Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers on every step, the loop terminates on equality (x == curr.value).
 
 #+BEGIN_SRC zig
 pub fn member(this: *This, x: T) bool {
@@ -257,7 +265,7 @@ The sentinel technique has no single credited inventor—it is classic early-com
 
 ** Two-way search
 
-Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons. String keys can be even slower.
+Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons on the hardware used in the 1991 paper. String keys can be even slower.
 
 For this reason we expect a search that reduces key comparisons rather than pointer comparisons to more effectively reduce the runtime of our searches. This is where two-way search comes in. 
 
@@ -282,7 +290,7 @@ Here is an interactive visualization you can play with to see how the algorithm 
     <script>
       (function() {
         const twoWayTree = TreeToy.TreeToy.create('#tree-candidate', {
-          initialValues: [8, 4, 12, 2, 6, 10, 14],
+          initialValues: [1, 8, 4, 12, 2, 6, 10, 14],
           treeType: 'two-way',
           searchKey: 6,
           title: 'Two-Way BST Search',
@@ -337,11 +345,11 @@ pub fn member2(x: T, t: Tree) bool {
 
 ** Benchmark methodology
 
-To test his hypothesis empirically, Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available at Lund University:
+Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available to him at Lund University:
 
-- *Sun 3/180* (Sun Modula-2 2.2 with maximum optimization, ~REAL~ keys): A late-1980s Unix workstation built around a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.
+- *Sun 3/180* (Sun Modula-2 2.2 with maximum optimization, ~REAL~ keys): A late-1980s Unix workstation with a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.
 - *IBM PS/2 Model 55 SX* (Turbo Pascal 5.5, ~DOUBLE~ keys): A 1989 business PC running a 16 MHz Intel 80386SX (32-bit internals with a 16-bit external data bus) fitted with an Intel 80387SX math coprocessor for hardware 64-bit IEEE 754 floating-point arithmetic.
-- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): The classic 1977 32-bit CISC minicomputer (~5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive—and an ideal stress test for key-comparison overhead.
+- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): Fro 1977, a 32-bit CISC minicomputer the size of a refrigerator (~5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem; margin: 1.5rem 0;">
@@ -370,6 +378,8 @@ To test his hypothesis empirically, Andersson implemented all three search proce
   The image shows a <a href="https://www.ricomputermuseum.org/collections-gallery/equipment/sun-microsystems-3280">Sun 3/280</a> in its rack (source: Rhode Island Computer Museum), but it was upgraded from a 3/180 and is the nearest I could find to an image of that machine.
 </p>
 #+END_EXPORT
+
+TODO to continue editing in my own words
 
 For each machine, Andersson tested two tree shapes—a *randomly built tree* (constructed via random insertions) and a *perfectly balanced tree*—each containing *5,000* floating-point elements:
 
@@ -407,9 +417,31 @@ A few key points stand out from Andersson's numbers:
 - *Sentinel search disappointed:* Eliminating null-pointer checks gave only marginal gains on the Sun 3/180 and was actually slightly /slower/ than standard search on the VAX-11/780 and for unsuccessful searches on the IBM PS/2—confirming that reducing key comparisons mattered far more than reducing pointer checks.
 - *Low variance & generality:* Standard deviations were under 5% for random trees and under 1% for perfectly balanced trees. Andersson also notes that he ran the same benchmarks on other tree sizes and observed the same speedup, though no separate tables were published for them.
 
-** 2026/2027 benchmark results
+** Benchmark results 35 years later
 
-To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 ~f32~ keys, M = 100,000 lookups, 10 runs, reporting median time in *nanoseconds* per search) across four modern CPUs: an *Intel Core i5-7500T*, *Apple M1 Pro*, *AMD Ryzen 7 7700X*, and *Apple M4 Pro*. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (*Three-Way*) using Zig's built-in three-way comparison.
+To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 ~f32~ keys, M = 100,000 lookups, 10 runs, reporting median time in *nanoseconds* per search) across four modern CPUs: an *Intel Core i5-7500T*, *Apple M1 Pro*, *AMD Ryzen 7 7700X*, and *Apple M4 Pro*. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (*Three-Way*) using Zig's built-in three-way comparison (code below).
+
+#+BEGIN_SRC zig
+fn order3(a: T, b: T) std.math.Order {
+    if (T == []const u8) return std.mem.order(u8, a, b);
+      return std.math.order(a, b);
+}
+
+pub fn member3(x: T, t: Tree) bool {
+    var node = t;
+    while (node) |curr| {
+        const compare = order3(x, curr.value);
+        switch (compare) {
+            .lt => node = curr.left,
+            .gt => node = curr.right,
+            .eq => return true,
+        }
+    }
+    return false;
+}
+#+END_SRC
+
+Note that later we will use string keys as well as numeric hence the two comparison methods; we expect this choice to be optimized at runtime based on the type value T. Although we could have implemented these as regular if expressions instead of using the library comparison methods I prefer that this makes our intent clear to the reader and the compiler.
 
 #+BEGIN_EXPORT html
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -431,7 +463,7 @@ Comparing these numbers to Andersson's 1991 results reveals both staggering hard
 
 - *35 years of CPU progress (thousands of times faster):* Notice the change in units—Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780—roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
 - *Balanced trees — Two-Way and Sentinel dominate (~2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
-- *Random trees — a modern plot twist:* On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well. Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.
+- *Random trees — a modern plot twist:* On randomly built trees, the advantage vanishes or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (e.g., 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel, as deeper random paths incur more pointer chasing and branch mispredictions.
 - *Modern Three-Way comparison:* Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two—showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.
 
 ©2026 Justin Heyes-Jones. All Rights Reserved
