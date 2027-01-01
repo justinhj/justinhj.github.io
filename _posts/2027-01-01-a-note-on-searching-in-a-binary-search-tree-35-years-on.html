@@ -2,7 +2,7 @@
 layout: post
 title: A Note on Searching in a Binary Search Tree, 35 Years on
 date: 2027-01-01
-tags: [zig, algorithms, computer-science, benchmarking]
+tags: [zig, algorithms, data-structures, computer-science, benchmarking, performance]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
 <link rel="stylesheet" href="{{ '/treetoy/treetoy.css' | relative_url }}">
@@ -1038,28 +1038,23 @@ A few practical takeaways if you are implementing a binary search tree today:
 <p>
 More broadly, this experiment is a reminder that high performance relies on benchmarking and mechanical sympathy. Reaching for your language's standard library is generally the right default, and it will get you far. When you truly need the highest performance, though, Big-O analysis is only the starting point: you have to pay close attention to small implementation details (like <code>?f32</code> vs. <code>?*Node</code>), the exact hardware you will run on (x86_64 vs. Apple Silicon, branch predictors, and SIMD), and the shape and properties of the data in your specific use case.
 </p>
-</div>
-</div>
 
-<div id="outline-container-orgaf28c8f" class="outline-3">
-<h3 id="orgaf28c8f">A final note: Generative AI and the future of Software Engineering</h3>
-<div class="outline-text-3" id="text-orgaf28c8f">
-<p>
-We are living in exciting and unpredictable times as Generative AI has gone from being a clumsy assistant that saves you some typing to today's models that can build entire systems that would have taken years of human effort with swarms of agents in a matter of hours.
-</p>
-
-<p>
-As I try to navigate this new world as a developer with 30 years of experience I believe two things:
-</p>
-
-<ul class="org-ul">
-<li>These tools are not going away and they will only get better. The future of software development is to master the use of these tools to build reliable, secure and useful software.</li>
-<li>As individual software engineers we should still practise the art, science and craft as we always did. Generative AI lets us take on tasks 10× to 100× more complex than those we would have considered before, but touch the metaphorical grass. Write code, solve Leetcodes, write niche programming blogs. Keep your brain in the loop. We have cars to get us around today but people still run to keep fit.</li>
-</ul>
-
-<p>
-This post came from the combination of my own self-learning and working with AI to dive down a rabbit hole. The agents helped me write benchmarks, build charts, find and fix bugs, and check over my writing. A small amount of the writing is AI too, but I have read and hand edited to make sure it is my own.
-</p>
+<aside style="margin: 2rem 0 1.5rem 0; padding: 1.15rem 1.35rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
+  <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-color); margin-bottom: 0.6rem;">A final note: Generative AI and the future of Software Engineering</div>
+  <p style="margin-bottom: 0.75rem; font-size: 0.95rem; color: var(--text-color);">
+    We are living in exciting and unpredictable times as Generative AI has gone from being a clumsy assistant that saves you some typing to today's models that can build entire systems that would have taken years of human effort with swarms of agents in a matter of hours.
+  </p>
+  <p style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-color);">
+    As I try to navigate this new world as a developer with 30 years of experience I believe two things:
+  </p>
+  <ul style="margin: 0 0 0.75rem 1.25rem; font-size: 0.95rem; color: var(--text-color);">
+    <li style="margin-bottom: 0.4rem;">These tools are not going away and they will only get better. The future of software development is to master the use of these tools to build reliable, secure and useful software.</li>
+    <li>As individual software engineers we should still practise the art, science and craft as we always did. Generative AI lets us take on tasks 10× to 100× more complex than those we would have considered before, but touch the metaphorical grass. Write code, solve Leetcodes, write niche programming blogs. Keep your brain in the loop. We have cars to get us around today but people still run to keep fit.</li>
+  </ul>
+  <p style="margin-bottom: 0; font-size: 0.95rem; color: var(--text-color);">
+    This post came from the combination of my own self-learning and working with AI to dive down a rabbit hole. The agents helped me write benchmarks, build charts, find and fix bugs, and check over my writing. A small amount of the writing is AI too, but I have read and hand edited to make sure it is my own.
+  </p>
+</aside>
 
 <p>
 ©2027 Justin Heyes-Jones. All Rights Reserved
