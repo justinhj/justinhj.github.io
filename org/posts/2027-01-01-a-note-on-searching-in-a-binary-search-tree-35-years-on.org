@@ -236,7 +236,7 @@ pub fn member(x: T, t: Tree) bool {
 }
 #+END_SRC
 
-One deliberate deviation from Andersson: his Standard search tests equality in the loop condition and then tests ~x < node.key~. My Standard variant instead tests ~<~ and then ~>~, which is the form I would expect a modern programmer to write. For string keys, that means it can call ~std.mem.order~ twice at a node; Andersson's exact version would call ~std.mem.eql~ followed by ~std.mem.order~.
+One deliberate deviation from Andersson: his Standard search tests equality in the loop condition and then tests ~x < node.key~. My Standard variant instead tests ~<~ and then ~>~. That reflects a different intuition: equality can occur at most once on a search path, whereas a direction decision is needed at every node, so it tests direction first and infers equality when neither ordering holds. For string keys, however, that inference is expensive: it can call ~std.mem.order~ twice at a node, whereas Andersson’s exact version would call ~std.mem.eql~ and, at non-matching nodes, ~std.mem.order~. At modern speeds, where the equality test sits is not just a matter of style; it is part of the performance result.
 
 ** How can we make this faster?
 
