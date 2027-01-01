@@ -575,7 +575,21 @@ To further investigate branch prediction and its impact on the results I profile
 The numbers explain both halves of the ~f32~ results:
 
 - *Why Two-Way and Sentinel win on balanced trees:* Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (~cmovbe~ / ~setbe~ on x86_64, ~csel~ on ARM64), leaving only the loop-exit check as a branch. In a 5,000-node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to *0.39 misses per search* (more than doubling IPC from 0.384 to 0.829). Note that IPC means instructions per clock, and values well below 1.0 mean the CPU is spending much of its time stalled—in this case on branch mispredictions and pointer-chasing memory latency.
-- *Why random trees hurt Two-Way and Sentinel:* In the random 5,000-node tree, leaf depths vary widely (from depth 5 down to 27). The loop-exit branch is no longer predictable (jumping from 0.39 to *1.03 misses per search*). On wide out-of-order cores like the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, there is a second penalty: a branchless ~cmov~/~csel~ creates a hard data dependency on each pointer load, preventing the CPU from speculating ahead down the pointer chase. Standard and Three-Way can speculate past branches and exit early on hits, which lets them beat Two-Way on Apple Silicon random trees.
+- *Why random trees hurt Two-Way and Sentinel:* In the random 5,000-node tree, leaf depths vary widely (from depth 5 down to 27). The loop-exit branch is no longer predictable (jumping from 0.39 to *1.03 misses per search*). On wide out-of-order cores like the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, there is a second penalty: a branchless ~cmov~ / ~csel~ creates a hard data dependency on each pointer load, preventing the CPU from speculating ahead down the pointer chase. Standard and Three-Way can speculate past branches and exit early on hits, which lets them beat Two-Way on Apple Silicon random trees.
+- *Not because Two-Way visits twice as many nodes:* A common intuition is that skipping early exit forces Two-Way to traverse twice as deep as Standard on hits (height /h/ vs. /h/ / 2). In reality, because most nodes in any binary search tree live near the leaves, Two-Way visits only about *one extra node on average* (by the external path-length identity, 1 − (leftmost null depth)/N extra nodes—which at N = 5,000 rounds to *+1.00 node*: 11.36 → 12.36 visits on the balanced tree, and 14.53 → 15.53 on the random ~f32~ tree). The random-tree slowdown is about predictability and pointer-chase speculation, not extra tree depth.
+
+*** When a bigger tree is faster
+
+To verify that the CPU's hardware loop predictor really drives Two-Way's balanced-tree advantage, I swept balanced ~f32~ tree sizes on an x86_64 Intel Xeon VM across powers of two minus one (where every path has the exact same length) versus sizes in between (where leaf depths split across two levels):
+
+| Tree Size (N) | Leaf Exit Depths | Two-Way (Hits) | Sentinel (Hits) | Two-Way (Misses) | Sentinel (Misses) | Standard (Hits) |
+|---------------+----------------------------+----------------+-----------------+------------------+-------------------+-----------------|
+| 4,095 (2¹²−1) | 100% depth 12 | 40.11 ns | 55.54 ns | 40.54 ns | 39.16 ns | 102.81 ns |
+| 5,000 | 64% depth 12, 36% depth 13 | 58.18 ns | 56.48 ns | 58.46 ns | 57.63 ns | 103.54 ns |
+| 6,000 | 37% depth 12, 63% depth 13 | 60.70 ns | 60.40 ns | 61.77 ns | 59.34 ns | 104.50 ns |
+| 8,191 (2¹³−1) | 100% depth 13 | 48.20 ns | 65.76 ns | 49.24 ns | 47.40 ns | 116.57 ns |
+
+Counterintuitively, a *larger, deeper* 8,191-node tree ran *17% faster* than the 5,000-node tree (and *21% faster* than the 6,000-node tree) for Two-Way search—and similarly for Sentinel misses. When every traversal executes the exact same number of iterations (12 or 13), the hardware loop predictor almost never mispredicts the exit and can overlap the next search in the out-of-order window. By contrast, Sentinel *hits* still scaled monotonically (55.54 → 65.76 ns) because early exit breaks the constant trip count.
 
 *** How ~?f32~ vs. ~?*Node~ changed x86_64 codegen
 
@@ -596,7 +610,7 @@ test     r8, r8
 jne      loop
 #+END_SRC
 
-That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.39 misses/search), taking it from last place to fastest in the ~zmida~ benchmarks on the i5-7500T, and producing a 2.2× to 2.4× speedup on balanced ~f32~ trees on an x86_64 Xeon VM I also tested on.
+That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.39 misses/search), taking it from last place to fastest in the ~zmida~ benchmarks on the i5-7500T, and producing a 2.2× to 2.4× speedup on balanced ~f32~ trees on the x86_64 Xeon VM.
 
 ** Testing Andersson's premise with expensive keys (64-byte strings)
 
@@ -604,6 +618,8 @@ With ~f32~ keys, comparisons are so cheap on modern CPUs that they barely regist
 
 - ~SHARED_PREFIX = 0~: random 64-byte strings that usually differ on the first byte.
 - ~SHARED_PREFIX = 48~: 64-byte strings sharing an identical 48-byte prefix, forcing every key comparison to scan at least 48 bytes before deciding.
+
+Unlike the ~f32~ benchmark's exact midpoint misses, the string benchmark draws lookup keys uniformly at random from the tree for hits, and builds each miss key by copying a real key and flipping its last byte—creating a worst-case miss that shares 63 of 64 bytes with a real key before differing at the end.
 
 *** 64-byte strings with no shared prefix (~SHARED_PREFIX = 0~)
 
@@ -630,7 +646,7 @@ With ~f32~ keys, comparisons are so cheap on modern CPUs that they barely regist
 </div>
 #+END_EXPORT
 
-With ~SHARED_PREFIX = 0~, native *Three-Way* (~std.mem.order~) wins 14 of the 16 cells. Unlike ~f32~, this is where an explicit three-way comparison actually delivers the single-comparison advantage Andersson noted 1991 languages lacked: Standard calls ~std.mem.order~ twice per right turn (once for ~<~ and once for ~>~), and LLVM does not fuse two separate byte-scanning loops into one pass, whereas Three-Way scans the bytes once and switches on the result. Unsuccessful searches are roughly 1.5× to 2× slower than hits across every variant because our miss keys share 63 of 64 bytes with a real key before differing at the final byte. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard in 7 of 8 Apple Silicon cases.
+With ~SHARED_PREFIX = 0~, native *Three-Way* (~std.mem.order~) wins 14 of the 16 cells. Unlike ~f32~, this is where an explicit three-way comparison actually delivers the single-comparison advantage Andersson noted 1991 languages lacked: Standard calls ~std.mem.order~ twice per right turn (once for ~<~ and once for ~>~), and LLVM does not fuse two separate byte-scanning loops into one pass, whereas Three-Way scans the bytes once and switches on the result. Unsuccessful searches are roughly 1.5× to 2× slower than hits across every variant because those 63-byte-matching miss keys force comparisons near the bottom of the tree to scan almost the entire string. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard in 7 of 8 Apple Silicon cases.
 
 *** 64-byte strings with a 48-byte shared prefix (~SHARED_PREFIX = 48~)
 
@@ -662,7 +678,7 @@ Once 48 shared prefix bytes make every key comparison expensive, Standard search
 - *Two-Way beats Standard everywhere:* Two-Way cuts runtime by 19% to 49% over Standard in all 16 cells. On the Intel i5-7500T, Two-Way sweeps all four scenarios and even reproduces Andersson's "faster than balancing" result (Random Two-Way takes 705.6 ns on hits and 779.3 ns on misses, beating Balanced Standard at 924.3 ns and 1,162.6 ns).
 - *Native Three-Way wins on newer CPUs:* On the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, Zig's native Three-Way (~std.mem.order~) sweeps all 12 cells and beats Balanced Standard even on random trees (for example, M4 Pro Random Three-Way takes 312.7 ns on hits vs. 363.6 ns for Balanced Standard).
 - *SIMD-backed Sentinel surprises again:* In Zig, Sentinel's equality loop uses ~std.mem.eql~, which lowers to vectorized SIMD instructions. As a result, Sentinel runs 25% to 42% faster than Standard in every ~SHARED_PREFIX = 48~ cell, overturning Andersson's 1991 finding that sentinels gave no speedup.
-- *CPU ranking shifts on strings:* While the Apple M4 Pro led every ~f32~ benchmark, the AMD Ryzen 7 7700X takes first place across every string-key benchmark (both ~SHARED_PREFIX = 0~ and ~SHARED_PREFIX = 48~).
+- *CPU ranking shifts on strings:* While the Apple M4 Pro led every ~f32~ benchmark, the AMD Ryzen 7 7700X takes first place across every string-key benchmark (both ~SHARED_PREFIX = 0~ and ~SHARED_PREFIX = 48~). Unlike ~std.mem.eql~ (which lowers to SIMD), Zig's ~std.mem.order~ compiles to a tight scalar byte-by-byte loop, where the Ryzen's higher boost clock and x86_64 scalar loop throughput edge out Apple Silicon.
 
 ** Conclusion
 
