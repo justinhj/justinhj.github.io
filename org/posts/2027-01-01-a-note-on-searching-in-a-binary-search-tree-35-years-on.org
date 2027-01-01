@@ -35,7 +35,7 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 
 What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 
-In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on 4 modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
+In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -63,7 +63,7 @@ In this post I will walk through the three algorithms Andersson covers in his no
 </aside>
 #+END_EXPORT
 
-** Why search Binary Search Trees
+** Why search Binary Search Trees?
 
 One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in databases, operating systems, and compilers. But why use a tree at all? What is the simplest way to represent and search a set? One way would be to simply store the elements in an array and search for them step by step.
 
@@ -86,7 +86,7 @@ One use of a Binary Search Tree (BST) is to represent a set. It gives us a way t
 
 #+END_EXPORT
 
-Why don't we do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, and secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements, but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speedup comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger...
+Why don't we do this in practice? Because firstly arrays are static and it is expensive to add or remove elements as many use cases require, and secondly, an unsorted array of elements takes O(n) steps to search in the worst case (missing elements). Linear search time is fine for small numbers of elements, but as you increase to larger arrays it becomes untenable. Sorting the array takes O(n log n) steps and after that all our searches are a much faster O(log n). This speedup comes from being able to always reduce the search at each step by knowing that all elements that came before are smaller and all that came later are larger.
 
 #+BEGIN_EXPORT html
     <div id="array-binary"></div>
@@ -104,7 +104,7 @@ Why don't we do this in practice? Because firstly arrays are static and it is ex
     </script>
 #+END_EXPORT
 
-Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A binary search tree can help here. Adding and removing elements is O(log n), as is search. Now a 1-million-element tree can be searched with fewer than 20 steps, a vast improvement on 1 million!
+Sorting helps with subsequent searches but doesn't help with the problem of adding and removing elements. A balanced binary search tree can help here: adding and removing elements is O(log n), as is search (an unbalanced tree can degrade to O(n) in the worst case). Now a 1-million-element balanced tree can be searched in at most 20 steps, a vast improvement on 1 million!
 
 #+BEGIN_EXPORT html
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
@@ -120,7 +120,7 @@ Sorting helps with subsequent searches but doesn't help with the problem of addi
 
 ** Searching a Binary Search Tree
 
-As shown below, a binary tree is built and maintained with the invariant that everything to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter it in school, algorithm textbooks, and so on. In the note Andersson refers to it as three-way search because of the three different ways each comparison can go.
+As shown below, a binary tree is built and maintained with the invariant that everything to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter it in school, algorithm textbooks, and so on. In the note, Andersson calls the procedure ~StandardSearch~ and describes it as searching with three-way comparisons, because of the three different ways each comparison can go.
 
 #+BEGIN_EXPORT html
     <div id="tree-default"></div>
@@ -138,9 +138,7 @@ As shown below, a binary tree is built and maintained with the invariant that ev
     </script>
 #+END_EXPORT
 
-My Zig implementation is written as below. Whilst I wrote it as a simple loop, you can also write it as the second, recursive version. When working with data with a repeating structure like a tree, a recursive solution is often easier to write, and I have verified that it will be turned into a loop anyway when compiled via LLVM in ~ReleaseFast~ optimization mode. The recursive version is also shown below for completeness, but since the generated code is identical I did not benchmark it separately.
-
-All of the Zig source code, notes, and benchmark scripts from this post can be found in the [[https://github.com/justinhj/bst-blog][justinhj/bst-blog]] repository on GitHub.
+Here is my Zig implementation of Standard search. All of the Zig source code, notes, and benchmark scripts from this post can be found in the [[https://github.com/justinhj/bst-blog][justinhj/bst-blog]] repository on GitHub.
 
 #+BEGIN_SRC zig
 pub fn member(x: T, t: Tree) bool {
@@ -150,20 +148,6 @@ pub fn member(x: T, t: Tree) bool {
             node = curr.left;
         } else if (greaterThan(x, curr.value)) {
             node = curr.right;
-        } else {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Recursive version
-pub fn member_re(x: T, t: Tree) bool {
-    if (t) |node| {
-        if (lessThan(x, node.value)) {
-            return member_re(x, node.left);
-        } else if (greaterThan(x, node.value)) {
-            return member_re(x, node.right);
         } else {
             return true;
         }
@@ -244,7 +228,7 @@ Exactly the same technique works for trees as you can see below.
     </script>
 #+END_EXPORT
 
-Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers on every step, the loop terminates on equality (x == curr.value).
+Whilst there is some extra work to do when building the tree, the member test function has only one minor change: instead of checking for null node pointers on every step, the loop terminates on equality (~x == curr.value~).
 
 #+BEGIN_SRC zig
 pub fn member(this: *This, x: T) bool {
@@ -320,10 +304,10 @@ Here is an interactive visualization you can play with to see how the algorithm 
     </script>
 #+END_EXPORT
 
-Here is the code in Zig for two-way search. Note that the recursive version can also be found in the repo but it is not benchmarked or recommended. The addition of the candidate tracking prevents this from being optimized by LLVM into a loop so it is best to do it by hand.
+Here is the code in Zig for two-way search:
 
 #+BEGIN_SRC zig
-/// Andersson's two-way search (iterative)
+/// Andersson's two-way search
 pub fn member2(x: T, t: Tree) bool {
     var node = t;
     var candidate: ?*Node = null;
@@ -349,7 +333,7 @@ Andersson implemented all three search procedures (standard, sentinel, and two-w
 
 - *Sun 3/180* (Sun Modula-2 2.2 with maximum optimization, ~REAL~ keys): A late-1980s Unix workstation with a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.
 - *IBM PS/2 Model 55 SX* (Turbo Pascal 5.5, ~DOUBLE~ keys): A 1989 business PC running a 16 MHz Intel 80386SX (32-bit internals with a 16-bit external data bus) fitted with an Intel 80387SX math coprocessor for hardware 64-bit IEEE 754 floating-point arithmetic.
-- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): Fro 1977, a 32-bit CISC minicomputer the size of a refrigerator (~5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.
+- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): From 1977, a 32-bit CISC minicomputer the size of a refrigerator (~5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem; margin: 1.5rem 0;">
@@ -381,12 +365,12 @@ Andersson implemented all three search procedures (standard, sentinel, and two-w
 
 For each of these three machines, Andersson tested two tree shapes: a *randomly built tree* (constructed via random insertions) and a *perfectly balanced tree*, each containing *5,000* floating-point elements:
 
-1. Construct the 5,000 element tree and copy its keys into a search array.
+1. Construct the 5,000-element tree and copy its keys into a search array.
 2. Start the timer and perform *100,000* searches, looking up every element in the array the same number of times (20 times each).
 3. Stop the timer.
 4. Repeat the entire process *5 times* and compute the mean and standard deviation of the measured CPU times.
 
-For *unsuccessful searches*, the exact same procedure was followed except the search array was populated with missing keys: the /i/-th lookup key was the midpoint between the /i/-th and /(i+1)/-th keys in the tree, with the final key chosen larger than all elements in the tree.
+For *unsuccessful searches*, the exact same procedure was followed except the search array was populated with missing keys: the /i/-th lookup key was the midpoint between the /i/-th and /(i+1)/-th keys in the tree (in sorted order), with the final key chosen larger than all elements in the tree.
 
 ** Andersson's benchmark results
 
@@ -422,7 +406,7 @@ To see how Andersson's findings hold up 35 years later, I ran the same experimen
 #+BEGIN_SRC zig
 fn order3(a: T, b: T) std.math.Order {
     if (T == []const u8) return std.mem.order(u8, a, b);
-      return std.math.order(a, b);
+    return std.math.order(a, b);
 }
 
 pub fn member3(x: T, t: Tree) bool {
@@ -439,7 +423,7 @@ pub fn member3(x: T, t: Tree) bool {
 }
 #+END_SRC
 
-Note that later we will use string keys as well as numeric hence the two comparison methods; we expect the branch in ~order3~ to be optimized out at compile time based on the type value T. Although we could have implemented these as regular if expressions instead of using the library comparison methods I prefer that this makes our intent clear to the reader and the compiler.
+Note that later we will use string keys as well as numeric ones, hence the two comparison methods; because ~T~ is a compile-time parameter in Zig, the branch in ~order3~ is evaluated and eliminated at compile time. Although we could have implemented these as regular ~if~ expressions instead of using the library comparison methods, I prefer that this makes our intent clear to both the reader and the compiler.
 
 #+BEGIN_EXPORT html
 <figure style="margin: 1.5rem 0; text-align: center;">
@@ -461,8 +445,8 @@ Comparing these numbers to Andersson's 1991 results reveals the incredible progr
 
 - *35 years of CPU progress (thousands of times faster):* Notice the change in units. Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780, roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
 - *Balanced trees - Two-Way and Sentinel dominate (~2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
-- *Random trees:* On randomly built trees, the advantage disappears or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (for example, 45.0-45.8 ns vs. 52.1-56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike in 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel.
-- *Modern Three-Way comparison:* Using an explicit three-way comparison (~std.math.order~) shaves a couple of nanoseconds off Standard search in most ~f32~ cases, but the picture is more nuanced than simply emitting one comparison instead of two. Checking the generated assembly shows that on ARM64 both Standard and Three-Way already emit a single ~fcmp~ instruction, while on x86_64 IEEE-754 ~NaN~ semantics cause LLVM to keep two ~vucomiss~ instructions in both versions. The small 2 to 6 ns edge in Three-Way comes from branch layout (checking the rare equality case first and choosing left or right branchlessly with ~csel~ or ~setbe~), and on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two.
+- *Random trees:* On randomly built trees, the advantage disappears or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (for example, 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike in 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel.
+- *Modern Three-Way comparison:* Using an explicit three-way comparison (~std.math.order~) shaves roughly 0.5 to 5.5 ns off Standard search in 12 of the 16 ~f32~ cells (while trailing by ~1 ns on four miss cases), but the picture is more nuanced than simply emitting one comparison instead of two. Checking the generated assembly shows that on ARM64 both Standard and Three-Way already emit a single ~fcmp~ instruction, while on x86_64 IEEE-754 ~NaN~ semantics cause LLVM to keep two ~vucomiss~ instructions in both versions. The small edge in Three-Way comes from branch layout (checking the rare equality case first instead of testing ~<~ then ~>~), and because both variants still branch on every left/right turn in the benchmark binaries, Three-Way still trails Two-Way and Sentinel by nearly a factor of two on balanced trees.
 
 ** Why modern CPUs gave different results
 
@@ -470,7 +454,7 @@ On Andersson's hardware, floating-point comparisons were slow off-chip or microc
 
 *** Branchless ~cmovbe~ and depth prediction
 
-To further investigate branch prediction and its impact on the results I profiled all four variants on the oldest hardware in my tests, the Intel Core i5-7500T (a 2017 chip optimized for low-power and heat), using Linux hardware performance counters via [[https://github.com/jnordwick/zmida][zmida]] (full counter logs are in [[https://github.com/justinhj/bst-blog/tree/71c2889/results-analysis][results-analysis at commit 71c2889]]). Each benchmark call executes 100,000 searches:
+To further investigate branch prediction and its impact on the results I profiled all four variants on the oldest hardware in my tests, the Intel Core i5-7500T (a 2017 chip optimized for low-power and heat), using Linux hardware performance counters via [[https://github.com/jnordwick/zmida][zmida]] (full counter logs are in [[https://github.com/justinhj/bst-blog/tree/81a2848/results-analysis][results-analysis, measured at commit 71c2889]]). Each benchmark call executes 100,000 searches:
 
 | Scenario | Variant | Throughput (ops/s) | IPC | Branch misses / search | Miss rate |
 |----------+-----------+--------------------+-------+------------------------+-----------|
@@ -493,14 +477,14 @@ To further investigate branch prediction and its impact on the results I profile
 
 The numbers explain both halves of the ~f32~ results:
 
-- *Why Two-Way and Sentinel win on balanced trees:* Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (~cmovbe~ / ~setbe~ on x86_64, ~csel~ on ARM64), leaving only the loop-exit check as a branch. In a 5000 node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to *0.39 misses per search* (more than doubling IPC from 0.384 to 0.829). (Note that IPC means instructions per clock, and values well below 1.0 mean that the CPU is spending much of its time waiting, in this case because of branch misprediction).
+- *Why Two-Way and Sentinel win on balanced trees:* Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (~cmovbe~ / ~setbe~ on x86_64, ~csel~ on ARM64), leaving only the loop-exit check as a branch. In a 5,000-node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to *0.39 misses per search* (more than doubling IPC from 0.384 to 0.829). Note that IPC means instructions per clock, and values well below 1.0 mean the CPU is spending much of its time stalled—in this case on branch mispredictions and pointer-chasing memory latency.
 - *Why random trees hurt Two-Way and Sentinel:* In the random 5,000-node tree, leaf depths vary widely (from depth 5 down to 27). The loop-exit branch is no longer predictable (jumping from 0.39 to *1.03 misses per search*). On wide out-of-order cores like the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, there is a second penalty: a branchless ~cmov~/~csel~ creates a hard data dependency on each pointer load, preventing the CPU from speculating ahead down the pointer chase. Standard and Three-Way can speculate past branches and exit early on hits, which lets them beat Two-Way on Apple Silicon random trees.
 
 *** How ~?f32~ vs. ~?*Node~ changed x86_64 codegen
 
 One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of ~member2~, I was careless in the implementation, storing the candidate *value* directly (~var candidate: ?T = null~) instead of a *pointer to the node* (~var candidate: ?*Node = null~) as in Andersson's Figure 3 in the note.
 
-On x86_64 without AVX-512 (my 2017 i5), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a ~20-21.6% branch miss rate and putting Two-Way in last place.
+On x86_64 without AVX-512 (my 2017 i5), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a ~20–21.6% branch miss rate and putting Two-Way in last place.
 
 Switching ~candidate~ to ~?*Node~ ([[https://github.com/justinhj/bst-blog/commit/33cfeae][commit 33cfeae]]) moved it into a general-purpose register, unlocking integer ~cmovbe~ and collapsing the inner loop to 8 branchless instructions:
 
@@ -515,7 +499,7 @@ test     r8, r8
 jne      loop
 #+END_SRC
 
-That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.39 misses/search), taking it from last place to fastest on the i5-7500T and producing a 2.2x to 2.4x speedup on balanced ~f32~ trees on x86_64 Xeon.
+That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.39 misses/search), taking it from last place to fastest in the ~zmida~ benchmarks on the i5-7500T, and producing a 2.2× to 2.4× speedup on balanced ~f32~ trees on an x86_64 Xeon VM I also tested on.
 
 ** Testing Andersson's premise with expensive keys (64-byte strings)
 
@@ -542,7 +526,7 @@ With ~f32~ keys, comparisons are so cheap on modern CPUs that they barely regist
 </figure>
 #+END_EXPORT
 
-With ~SHARED_PREFIX = 0~, native *Three-Way* (~std.mem.order~) wins 14 of the 16 cells. Unlike ~f32~, this is where an explicit three-way comparison actually delivers the single-comparison advantage Andersson noted 1991 languages lacked: Standard calls ~std.mem.order~ twice per right turn (once for ~<~ and once for ~>~), and LLVM does not fuse two separate byte-scanning loops into one pass, whereas Three-Way scans the bytes once and switches on the result. Unsuccessful searches are 1.5x to 2x slower than hits across every variant because our miss keys share 63 of 64 bytes with a real key before differing at the final byte. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard on Apple Silicon.
+With ~SHARED_PREFIX = 0~, native *Three-Way* (~std.mem.order~) wins 14 of the 16 cells. Unlike ~f32~, this is where an explicit three-way comparison actually delivers the single-comparison advantage Andersson noted 1991 languages lacked: Standard calls ~std.mem.order~ twice per right turn (once for ~<~ and once for ~>~), and LLVM does not fuse two separate byte-scanning loops into one pass, whereas Three-Way scans the bytes once and switches on the result. Unsuccessful searches are roughly 1.5× to 2× slower than hits across every variant because our miss keys share 63 of 64 bytes with a real key before differing at the final byte. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard in 7 of 8 Apple Silicon cases.
 
 *** 64-byte strings with a 48-byte shared prefix (~SHARED_PREFIX = 48~)
 
@@ -571,9 +555,9 @@ Once 48 shared prefix bytes make every key comparison expensive, Standard search
 
 ** Conclusion
 
-Repeating Andersson's 1991 experiment 35 years later shows both how much faster hardware has become (roughly 4,000x faster than his Sun 3/180 and 100,000x faster than his VAX-11/780) and how much the underlying cost model has shifted.
+Repeating Andersson's 1991 experiment 35 years later shows both how much faster hardware has become (roughly 4,000× faster than his Sun 3/180 and 100,000× faster than his VAX-11/780) and how much the underlying cost model has shifted.
 
-In 1991, reducing key comparisons was the main lever. Today, for cheap scalar keys like ~f32~, comparisons cost almost nothing, and performance is governed by branch predictability, compiler codegen (as the ~?f32~ to ~?*Node~ change showed), and tree shape. For expensive keys like long shared-prefix strings, Andersson's premise holds up: Standard search collapses when it compares keys twice per node, and both Two-Way and modern native Three-Way comparisons deliver large speedups.
+In 1991, reducing key comparisons was the main lever. Today, for cheap scalar keys like ~f32~, comparisons cost almost nothing, and performance is governed by branch predictability, compiler codegen (as the ~?f32~ to ~?*Node~ change showed), and tree shape. For expensive keys like long shared-prefix strings, Andersson's premise holds up: Standard search collapses when it compares keys up to twice per node, and both Two-Way and modern native Three-Way comparisons deliver large speedups.
 
 A few practical takeaways if you are implementing a binary search tree today:
 
@@ -585,13 +569,13 @@ More broadly, this experiment is a reminder that high performance relies on benc
 
 ** A final note: Generative AI and the future of Software Engineering
 
-We are living in exciting and unpredicatable times as Generative AI has gone from being a clumsy assistant that saves you some typing to todays models that can build entire systems that would have taken years of human effort with swarms of agents in a matter of hours.
+We are living in exciting and unpredictable times as Generative AI has gone from being a clumsy assistant that saves you some typing to today's models that can build entire systems that would have taken years of human effort with swarms of agents in a matter of hours.
 
 As I try to navigate this new world as a developer with 30 years of experience I believe two things:
 
 - These tools are not going away and they will only get better. The future of software development is to master the use of these tools to build reliable, secure and useful software.
-- As individual software engineers we should still practise the art, science and craft as we always did. Generative AI lets us take on tasks 10x to 100x more complex than those we would have considered before, but touch the metaphorical grass. Write code, solve Leetcodes, write niche programming blogs. Keep your brain in the loop. We have cars to get us around today but people still run to keep fit.
+- As individual software engineers we should still practise the art, science and craft as we always did. Generative AI lets us take on tasks 10× to 100× more complex than those we would have considered before, but touch the metaphorical grass. Write code, solve Leetcodes, write niche programming blogs. Keep your brain in the loop. We have cars to get us around today but people still run to keep fit.
 
-This post came from the combination of my own self learning and working with AI to dive down a rabbit hole. The agents helped me write benchmarks, build charts, find and fix bugs and checked over my writing. A small amount of the writing is AI too, but I have read and hand edited to make sure it is my own.
+This post came from the combination of my own self-learning and working with AI to dive down a rabbit hole. The agents helped me write benchmarks, build charts, find and fix bugs, and check over my writing. A small amount of the writing is AI too, but I have read and hand edited to make sure it is my own.
 
 ©2027 Justin Heyes-Jones. All Rights Reserved
