@@ -111,7 +111,7 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 
 What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 
-In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
+In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in Zig, following his benchmark setup closely (with one deviation noted below), as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
 
 Spoiler alert: modern hardware is roughly 4,000× to 100,000× faster than the machines in Andersson's lab, and along the way the performance story turned upside down. On modern CPUs with floating-point keys, the algorithm Andersson dismissed (sentinel search) roars back to life, his winning two-way algorithm loses on random trees, and a single type change (~?f32~ to ~?*Node~) more than doubled its speed on x86_64—until we switch to expensive string keys, where his 1991 premise suddenly holds up again.
 
@@ -235,6 +235,8 @@ pub fn member(x: T, t: Tree) bool {
     return false;
 }
 #+END_SRC
+
+One deliberate deviation from Andersson: his Standard search tests equality in the loop condition and then tests ~x < node.key~. My Standard variant instead tests ~<~ and then ~>~, which is the form I would expect a modern programmer to write. For string keys, that means it can call ~std.mem.order~ twice at a node; Andersson's exact version would call ~std.mem.eql~ followed by ~std.mem.order~.
 
 ** How can we make this faster?
 
@@ -455,6 +457,8 @@ For each of these three machines, Andersson tested two tree shapes: a *randomly 
 
 For *unsuccessful searches*, the exact same procedure was followed except the search array was populated with missing keys: the /i/-th lookup key was the midpoint between the /i/-th and /(i+1)/-th keys in the tree (in sorted order), with the final key chosen larger than all elements in the tree.
 
+Andersson specifies that each of the 5,000 probes is searched 20 times, but does not specify their order. In my ~f32~ benchmark, the 100,000-entry probe array is populated with 20 copies of each key (or midpoint miss) and then shuffled once (~random.shuffle~) before timing so the branch predictor and caches cannot exploit consecutive duplicate lookups or sorted traversal order. (For the string-key benchmarks, each of the 100,000 lookups is sampled uniformly at random.)
+
 ** Andersson's benchmark results
 
 The charts below visualize the average search times (in microseconds per search, on a log scale) from Table 1 of Andersson's 1991 paper—use the tabs to switch between the heatmap and bar chart views.
@@ -553,8 +557,8 @@ On Andersson's hardware, floating-point comparisons were slow off-chip or microc
 
 To further investigate branch prediction and its impact on the results I profiled all four variants on the oldest hardware in my tests, the Intel Core i5-7500T (a 2017 chip optimized for low-power and heat), using Linux hardware performance counters via [[https://github.com/jnordwick/zmida][zmida]] (full counter logs are in [[https://github.com/justinhj/bst-blog/tree/81a2848/results-analysis][results-analysis, measured at commit 71c2889]]). Each benchmark call executes 100,000 searches:
 
-| Scenario | Variant | Throughput (ops/s) | IPC | Branch misses / search | Miss rate |
-|----------+-----------+--------------------+-------+------------------------+-----------|
+| Scenario | Variant | Throughput (100k-search batches/s) | IPC | Branch misses / search | Miss rate |
+|----------+-----------+------------------------------------+-------+------------------------+-----------|
 | Balanced Hit | Standard | 129.13 | 0.384 | 6.78 | 19.6% |
 | Balanced Hit | Three-Way | 137.40 | 0.450 | 6.26 | 15.6% |
 | Balanced Hit | Sentinel | 228.69 | 0.636 | 0.61 | 4.6% |
