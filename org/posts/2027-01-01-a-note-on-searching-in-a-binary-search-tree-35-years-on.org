@@ -2,7 +2,7 @@
 #+AUTHOR: Justin Heyes-Jones
 #+DATE: 2027-01-01
 #+STARTUP: showall
-#+OPTIONS: toc:nil
+#+OPTIONS: toc:nil ^:nil
 #+CREATOR: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 29.1 (<a href="http://orgmode.org">Org</a> mode 9.6)
 #+BEGIN_EXPORT html
 ---
@@ -36,6 +36,10 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
 
 In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in Zig, carefully reproducing his benchmarking methods, as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
+
+Spoiler alert: modern hardware is roughly 4,000× to 100,000× faster than the machines in Andersson's lab, and along the way the performance story turned upside down. On modern CPUs with floating-point keys, the algorithm Andersson dismissed (sentinel search) roars back to life, his winning two-way algorithm loses on random trees, and a single type change (~?f32~ to ~?*Node~) more than doubled its speed on x86_64—until we switch to expensive string keys, where his 1991 premise suddenly holds up again.
+
+Below I start with a quick interactive refresher on binary search trees and each of the search algorithms (feel free to [[#benchmarks][skip straight to the benchmarks]] if you already know them).
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -328,12 +332,15 @@ pub fn member2(x: T, t: Tree) bool {
 #+END_SRC
 
 ** Benchmark methodology
+:PROPERTIES:
+:CUSTOM_ID: benchmarks
+:END:
 
 Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available to him at Lund University:
 
 - *Sun 3/180* (Sun Modula-2 2.2 with maximum optimization, ~REAL~ keys): A late-1980s Unix workstation with a 16.67 MHz Motorola 68020 CPU paired with a Motorola 68881 hardware floating-point coprocessor. This was the fastest of the three systems in the experiment.
 - *IBM PS/2 Model 55 SX* (Turbo Pascal 5.5, ~DOUBLE~ keys): A 1989 business PC running a 16 MHz Intel 80386SX (32-bit internals with a 16-bit external data bus) fitted with an Intel 80387SX math coprocessor for hardware 64-bit IEEE 754 floating-point arithmetic.
-- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): From 1977, a 32-bit CISC minicomputer the size of a refrigerator (~5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.
+- *DEC VAX-11/780* (Digital Ada compiler, ~DIGITS(18)~ keys): From 1977, a 32-bit CISC minicomputer the size of a refrigerator (around 5 MHz, famous as the original "1 MIPS" reference machine). While the VAX-11/780 could be equipped with an FP780 hardware accelerator for standard single- and double-precision floats, Ada's ~DIGITS(18)~ demands 18 decimal digits of precision (128-bit ~H_floating~), making floating-point comparisons especially expensive and an ideal stress test for key-comparison overhead.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem; margin: 1.5rem 0;">
@@ -443,10 +450,10 @@ Note that later we will use string keys as well as numeric ones, hence the two c
 
 Comparing these numbers to Andersson's 1991 results reveals the incredible progress in CPU technology and a few surprises:
 
-- *35 years of CPU progress (thousands of times faster):* Notice the change in units. Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in ~22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and ~2,310 µs on the VAX-11/780, roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
-- *Balanced trees - Two-Way and Sentinel dominate (~2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
+- *35 years of CPU progress (thousands of times faster):* Notice the change in units. Andersson's results are in *microseconds* (µs), whereas modern results are in *nanoseconds* (ns). On a balanced tree, the Apple M4 Pro completes a two-way search in roughly 22–23 ns compared to 93–98 µs on Andersson's fastest machine (the Sun 3/180) and around 2,310 µs on the VAX-11/780, roughly *4,000× faster* than the Sun 3/180 and *100,000× faster* than the VAX-11/780.
+- *Balanced trees - Two-Way and Sentinel dominate (nearly 2× faster):* On perfectly balanced trees, Two-Way search delivers an even bigger relative win than in 1991 (for example, 22.4 ns vs. 48.7 ns on the M4 Pro, and 26.6 ns vs. 53.0 ns on the Ryzen 7 7700X). Unlike in 1991, however, *Sentinel search* is now nearly as fast as Two-Way across every modern CPU (and slightly edges it out on the Intel i5-7500T at 44.6 ns vs. 46.0 ns).
 - *Random trees:* On randomly built trees, the advantage disappears or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (for example, 45.0–45.8 ns vs. 52.1–56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike in 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel.
-- *Modern Three-Way comparison:* Using an explicit three-way comparison (~std.math.order~) shaves roughly 0.5 to 5.5 ns off Standard search in 12 of the 16 ~f32~ cells (while trailing by ~1 ns on four miss cases), but the picture is more nuanced than simply emitting one comparison instead of two. Checking the generated assembly shows that on ARM64 both Standard and Three-Way already emit a single ~fcmp~ instruction, while on x86_64 IEEE-754 ~NaN~ semantics cause LLVM to keep two ~vucomiss~ instructions in both versions. The small edge in Three-Way comes from branch layout (checking the rare equality case first instead of testing ~<~ then ~>~), and because both variants still branch on every left/right turn in the benchmark binaries, Three-Way still trails Two-Way and Sentinel by nearly a factor of two on balanced trees.
+- *Modern Three-Way comparison:* Using an explicit three-way comparison (~std.math.order~) shaves roughly 0.5 to 5.5 ns off Standard search in 12 of the 16 ~f32~ cells (while trailing by about 1 ns on four miss cases), but the picture is more nuanced than simply emitting one comparison instead of two. Checking the generated assembly shows that on ARM64 both Standard and Three-Way already emit a single ~fcmp~ instruction, while on x86_64 IEEE-754 ~NaN~ semantics cause LLVM to keep two ~vucomiss~ instructions in both versions. The small edge in Three-Way comes from branch layout (checking the rare equality case first instead of testing ~<~ then ~>~), and because both variants still branch on every left/right turn in the benchmark binaries, Three-Way still trails Two-Way and Sentinel by nearly a factor of two on balanced trees.
 
 ** Why modern CPUs gave different results
 
@@ -484,7 +491,7 @@ The numbers explain both halves of the ~f32~ results:
 
 One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of ~member2~, I was careless in the implementation, storing the candidate *value* directly (~var candidate: ?T = null~) instead of a *pointer to the node* (~var candidate: ?*Node = null~) as in Andersson's Figure 3 in the note.
 
-On x86_64 without AVX-512 (my 2017 i5), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a ~20–21.6% branch miss rate and putting Two-Way in last place.
+On x86_64 without AVX-512 (my 2017 i5), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a roughly 20–21.6% branch miss rate and putting Two-Way in last place.
 
 Switching ~candidate~ to ~?*Node~ ([[https://github.com/justinhj/bst-blog/commit/33cfeae][commit 33cfeae]]) moved it into a general-purpose register, unlocking integer ~cmovbe~ and collapsing the inner loop to 8 branchless instructions:
 
