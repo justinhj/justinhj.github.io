@@ -1,7 +1,7 @@
 ---
 layout: post
 title: A Note on Searching in a Binary Search Tree, 35 Years on
-date: 2026-12-12
+date: 2027-01-01
 tags: [zig, algorithms, computer-science, benchmarking]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
@@ -10,13 +10,13 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
 <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
 
-<div id="outline-container-org6e1c81c" class="outline-2">
-<h2 id="org6e1c81c">35 years of CPU progress, benchmarked in Zig</h2>
-<div class="outline-text-2" id="text-org6e1c81c">
+<div id="outline-container-orga630655" class="outline-2">
+<h2 id="orga630655">35 years of CPU progress, benchmarked in Zig</h2>
+<div class="outline-text-2" id="text-orga630655">
 </div>
-<div id="outline-container-org5f7ad71" class="outline-3">
-<h3 id="org5f7ad71">Introduction</h3>
-<div class="outline-text-3" id="text-org5f7ad71">
+<div id="outline-container-orgae0f95e" class="outline-3">
+<h3 id="orgae0f95e">Introduction</h3>
+<div class="outline-text-3" id="text-orgae0f95e">
 <p>
 The star of this post is Arne Andersson, a Swedish professor who was at Lund University in the 90s (and later Uppsala). He made substantial contributions to search trees, including his own tree variant, <b>AA Trees</b>. In 1991 he wrote <a href="https://user.it.uu.se/~arneande/ps/searchproc.pdf">A Note on Searching in a Binary Search Tree</a> (<i>Software: Practice and Experience</i>, Vol. 21, No. 10, pp. 1125–1128; <a href="https://doi.org/10.1002/spe.4380211009">DOI</a>), in which he discusses three different algorithms for this purpose and how they fare on the hardware of the day. I was inspired to go down this rabbit hole while reading <i>Purely Functional Data Structures</i> by Chris Okasaki, where the paper is linked as part of an early exercise in the book.
 </p>
@@ -60,9 +60,9 @@ In this post I will walk through the three algorithms Andersson covers in his no
 </div>
 </div>
 
-<div id="outline-container-orge67528b" class="outline-3">
-<h3 id="orge67528b">Why search Binary Search Trees</h3>
-<div class="outline-text-3" id="text-orge67528b">
+<div id="outline-container-orgefebec9" class="outline-3">
+<h3 id="orgefebec9">Why search Binary Search Trees</h3>
+<div class="outline-text-3" id="text-orgefebec9">
 <p>
 One use of a Binary Search Tree (BST) is to represent a set. It gives us a way to check membership of a set, a common operation in databases, operating systems, and compilers. But why use a tree at all? What is the simplest way to represent and search a set? One way would be to simply store the elements in an array and search for them step by step.
 </p>
@@ -116,9 +116,9 @@ Sorting helps with subsequent searches but doesn't help with the problem of addi
 </div>
 </div>
 
-<div id="outline-container-org8bc0e07" class="outline-3">
-<h3 id="org8bc0e07">Searching a Binary Search Tree</h3>
-<div class="outline-text-3" id="text-org8bc0e07">
+<div id="outline-container-orgc3f596c" class="outline-3">
+<h3 id="orgc3f596c">Searching a Binary Search Tree</h3>
+<div class="outline-text-3" id="text-orgc3f596c">
 <p>
 As shown below, a binary tree is built and maintained with the invariant that everything to the left of a node has a smaller key and everything to the right has a larger key, and the algorithm is a simple loop that moves down the tree making a comparison at each point. We will call this Standard search since it is the way most of us encounter it in school, algorithm textbooks, and so on. In the note Andersson refers to it as three-way search because of the three different ways each comparison can go.
 </p>
@@ -178,9 +178,9 @@ All of the Zig source code, notes, and benchmark scripts from this post can be f
 </div>
 </div>
 
-<div id="outline-container-org8664d51" class="outline-3">
-<h3 id="org8664d51">How can we make this faster?</h3>
-<div class="outline-text-3" id="text-org8664d51">
+<div id="outline-container-orga403280" class="outline-3">
+<h3 id="orga403280">How can we make this faster?</h3>
+<div class="outline-text-3" id="text-orga403280">
 <p>
 Andersson notes that since this is a common algorithm "care to optimize this operation seems worthwhile", and in particular he points out two areas of concern.
 </p>
@@ -196,9 +196,9 @@ What can we do to reduce the number of comparisons? The note compares two approa
 </div>
 </div>
 
-<div id="outline-container-orge9cfc35" class="outline-3">
-<h3 id="orge9cfc35">Sentinel search</h3>
-<div class="outline-text-3" id="text-orge9cfc35">
+<div id="outline-container-org0ca1da0" class="outline-3">
+<h3 id="org0ca1da0">Sentinel search</h3>
+<div class="outline-text-3" id="text-org0ca1da0">
 <p>
 At the top of each loop we check to see if the current node is null. If it is we either started with an empty tree or we have reached the bottom of the tree and can confirm that the element does not exist. In sentinel search we can avoid that per-iteration null check.
 </p>
@@ -285,9 +285,9 @@ The sentinel technique has no single credited inventor—it is classic early-com
 </div>
 </div>
 
-<div id="outline-container-orgf943126" class="outline-3">
-<h3 id="orgf943126">Two-way search</h3>
-<div class="outline-text-3" id="text-orgf943126">
+<div id="outline-container-orgc0a1de3" class="outline-3">
+<h3 id="orgc0a1de3">Two-way search</h3>
+<div class="outline-text-3" id="text-orgc0a1de3">
 <p>
 Sentinel search eliminates the pointer comparisons we do as we descend the tree, apart from one check at the end, but as noted above we expect key comparisons are likely doubled (due to programming language limitations) as well as potentially expensive. In Andersson's note floating-point keys are used, and these are certainly more expensive than simple integer comparisons on the hardware used in the 1991 paper. String keys can be even slower.
 </p>
@@ -381,9 +381,9 @@ Here is the code in Zig for two-way search. Note that the recursive version can 
 </div>
 </div>
 
-<div id="outline-container-org1bf8a69" class="outline-3">
-<h3 id="org1bf8a69">Benchmark methodology</h3>
-<div class="outline-text-3" id="text-org1bf8a69">
+<div id="outline-container-org322d06b" class="outline-3">
+<h3 id="org322d06b">Benchmark methodology</h3>
+<div class="outline-text-3" id="text-org322d06b">
 <p>
 Andersson implemented all three search procedures (standard, sentinel, and two-way) and benchmarked them on three very different machines available to him at Lund University:
 </p>
@@ -437,9 +437,9 @@ For <b>unsuccessful searches</b>, the exact same procedure was followed except t
 </div>
 </div>
 
-<div id="outline-container-org06766db" class="outline-3">
-<h3 id="org06766db">Andersson's benchmark results</h3>
-<div class="outline-text-3" id="text-org06766db">
+<div id="outline-container-orga29ea0a" class="outline-3">
+<h3 id="orga29ea0a">Andersson's benchmark results</h3>
+<div class="outline-text-3" id="text-orga29ea0a">
 <p>
 The charts below visualize the average search times (in microseconds per search, on a log scale) from Table 1 of Andersson's 1991 paper.
 </p>
@@ -471,9 +471,9 @@ A few key points stand out from Andersson's numbers:
 </div>
 </div>
 
-<div id="outline-container-orgcabafca" class="outline-3">
-<h3 id="orgcabafca">Benchmark results 35 years later</h3>
-<div class="outline-text-3" id="text-orgcabafca">
+<div id="outline-container-org6a8196d" class="outline-3">
+<h3 id="org6a8196d">Benchmark results 35 years later</h3>
+<div class="outline-text-3" id="text-org6a8196d">
 <p>
 To see how Andersson's findings hold up 35 years later, I ran the same experiment (N = 5,000 <code>f32</code> keys, M = 100,000 lookups, 10 runs, reporting median time in <b>nanoseconds</b> per search) across four modern CPUs: an <b>Intel Core i5-7500T</b>, <b>Apple M1 Pro</b>, <b>AMD Ryzen 7 7700X</b>, and <b>Apple M4 Pro</b>. Alongside Standard, Sentinel, and Two-Way search, I included a fourth variant (<b>Three-Way</b>) using Zig's built-in three-way comparison (see the next code block below).
 </p>
@@ -530,17 +530,17 @@ Comparing these numbers to Andersson's 1991 results reveals the incredible progr
 </div>
 </div>
 
-<div id="outline-container-org284d69f" class="outline-3">
-<h3 id="org284d69f">Why modern CPUs gave different results</h3>
-<div class="outline-text-3" id="text-org284d69f">
+<div id="outline-container-orgf1de4c6" class="outline-3">
+<h3 id="orgf1de4c6">Why modern CPUs gave different results</h3>
+<div class="outline-text-3" id="text-orgf1de4c6">
 <p>
 On Andersson's hardware, floating-point comparisons were slow off-chip or microcoded operations, so cutting comparisons in half dominated runtime. On modern CPUs, a 32-bit float comparison (<code>vucomiss</code> on x86<sub>64</sub>, <code>fcmp</code> on ARM64) takes about a single cycle. Once comparisons are nearly free, branch prediction, instruction dependencies, and pointer chasing take over.
 </p>
 </div>
 
-<div id="outline-container-org40db793" class="outline-4">
-<h4 id="org40db793">Branchless <code>cmovbe</code> and depth prediction</h4>
-<div class="outline-text-4" id="text-org40db793">
+<div id="outline-container-org63c6976" class="outline-4">
+<h4 id="org63c6976">Branchless <code>cmovbe</code> and depth prediction</h4>
+<div class="outline-text-4" id="text-org63c6976">
 <p>
 To further investigate branch prediction and its impact on the results I profiled all four variants on the oldest hardware in my tests, the Intel Core i5-7500T (a 2017 chip optimized for low-power and heat), using Linux hardware performance counters via <a href="https://github.com/jnordwick/zmida">zmida</a> (full counter logs are in <a href="https://github.com/justinhj/bst-blog/tree/71c2889/results-analysis">results-analysis at commit 71c2889</a>). Each benchmark call executes 100,000 searches:
 </p>
@@ -729,9 +729,9 @@ The numbers explain both halves of the <code>f32</code> results:
 </div>
 </div>
 
-<div id="outline-container-orgc86f1af" class="outline-4">
-<h4 id="orgc86f1af">How <code>?f32</code> vs. <code>?*Node</code> changed x86<sub>64</sub> codegen</h4>
-<div class="outline-text-4" id="text-orgc86f1af">
+<div id="outline-container-orged1d5f4" class="outline-4">
+<h4 id="orged1d5f4">How <code>?f32</code> vs. <code>?*Node</code> changed x86<sub>64</sub> codegen</h4>
+<div class="outline-text-4" id="text-orged1d5f4">
 <p>
 One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of <code>member2</code>, I was careless in the implementation, storing the candidate <b>value</b> directly (<code>var candidate: ?T = null</code>) instead of a <b>pointer to the node</b> (<code>var candidate: ?*Node = null</code>) as in Andersson's Figure 3 in the note.
 </p>
@@ -763,9 +763,9 @@ That single type change dropped Two-Way's balanced branch miss rate to 2.73% (0.
 </div>
 </div>
 
-<div id="outline-container-org8582086" class="outline-3">
-<h3 id="org8582086">Testing Andersson's premise with expensive keys (64-byte strings)</h3>
-<div class="outline-text-3" id="text-org8582086">
+<div id="outline-container-org1466e50" class="outline-3">
+<h3 id="org1466e50">Testing Andersson's premise with expensive keys (64-byte strings)</h3>
+<div class="outline-text-3" id="text-org1466e50">
 <p>
 With <code>f32</code> keys, comparisons are so cheap on modern CPUs that they barely register. To test Andersson's actual premise ("in the likely case that element-comparisons are more expensive than pointer operations"), I re-ran the full 4-CPU benchmark suite using 64-byte string keys in two configurations:
 </p>
@@ -776,9 +776,9 @@ With <code>f32</code> keys, comparisons are so cheap on modern CPUs that they ba
 </ul>
 </div>
 
-<div id="outline-container-org581397a" class="outline-4">
-<h4 id="org581397a">64-byte strings with no shared prefix (<code>SHARED_PREFIX = 0</code>)</h4>
-<div class="outline-text-4" id="text-org581397a">
+<div id="outline-container-org1ff164e" class="outline-4">
+<h4 id="org1ff164e">64-byte strings with no shared prefix (<code>SHARED_PREFIX = 0</code>)</h4>
+<div class="outline-text-4" id="text-org1ff164e">
 <figure style="margin: 1.5rem 0; text-align: center;">
   <img src="../../../images/string_pre0_heatmap.png"
        alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 0B)"
@@ -799,9 +799,9 @@ With <code>SHARED_PREFIX = 0</code>, native <b>Three-Way</b> (<code>std.mem.orde
 </div>
 </div>
 
-<div id="outline-container-org9f1f9d0" class="outline-4">
-<h4 id="org9f1f9d0">64-byte strings with a 48-byte shared prefix (<code>SHARED_PREFIX = 48</code>)</h4>
-<div class="outline-text-4" id="text-org9f1f9d0">
+<div id="outline-container-org7d32929" class="outline-4">
+<h4 id="org7d32929">64-byte strings with a 48-byte shared prefix (<code>SHARED_PREFIX = 48</code>)</h4>
+<div class="outline-text-4" id="text-org7d32929">
 <figure style="margin: 1.5rem 0; text-align: center;">
   <img src="../../../images/string_pre48_heatmap.png"
        alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 48B)"
@@ -830,9 +830,9 @@ Once 48 shared prefix bytes make every key comparison expensive, Standard search
 </div>
 </div>
 
-<div id="outline-container-org2c9aba9" class="outline-3">
-<h3 id="org2c9aba9">Conclusion</h3>
-<div class="outline-text-3" id="text-org2c9aba9">
+<div id="outline-container-org8ac54d1" class="outline-3">
+<h3 id="org8ac54d1">Conclusion</h3>
+<div class="outline-text-3" id="text-org8ac54d1">
 <p>
 Repeating Andersson's 1991 experiment 35 years later shows both how much faster hardware has become (roughly 4,000x faster than his Sun 3/180 and 100,000x faster than his VAX-11/780) and how much the underlying cost model has shifted.
 </p>
@@ -857,9 +857,9 @@ More broadly, this experiment is a reminder that high performance relies on benc
 </div>
 </div>
 
-<div id="outline-container-org14a36b6" class="outline-3">
-<h3 id="org14a36b6">A final note: Generative AI and the future of Software Engineering</h3>
-<div class="outline-text-3" id="text-org14a36b6">
+<div id="outline-container-orgaf28c8f" class="outline-3">
+<h3 id="orgaf28c8f">A final note: Generative AI and the future of Software Engineering</h3>
+<div class="outline-text-3" id="text-orgaf28c8f">
 <p>
 We are living in exciting and unpredicatable times as Generative AI has gone from being a clumsy assistant that saves you some typing to todays models that can build entire systems that would have taken years of human effort with swarms of agents in a matter of hours.
 </p>
@@ -878,7 +878,7 @@ This post came from the combination of my own self learning and working with AI 
 </p>
 
 <p>
-©2026 Justin Heyes-Jones. All Rights Reserved
+©2027 Justin Heyes-Jones. All Rights Reserved
 </p>
 </div>
 </div>

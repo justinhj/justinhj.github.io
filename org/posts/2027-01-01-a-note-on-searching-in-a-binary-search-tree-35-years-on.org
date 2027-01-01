@@ -1,6 +1,6 @@
 #+TITLE: A Note on Searching in a Binary Search Tree, 35 Years on
 #+AUTHOR: Justin Heyes-Jones
-#+DATE: 2026-12-12
+#+DATE: 2027-01-01
 #+STARTUP: showall
 #+OPTIONS: toc:nil
 #+CREATOR: <a href="https://www.gnu.org/software/emacs/">Emacs</a> 29.1 (<a href="http://orgmode.org">Org</a> mode 9.6)
@@ -8,7 +8,7 @@
 ---
 layout: post
 title: A Note on Searching in a Binary Search Tree, 35 Years on
-date: 2026-12-12
+date: 2027-01-01
 tags: [zig, algorithms, computer-science, benchmarking]
 ---
 <link rel="stylesheet" type="text/css" href="../../../_orgcss/site.css" />
@@ -594,4 +594,4 @@ As I try to navigate this new world as a developer with 30 years of experience I
 
 This post came from the combination of my own self learning and working with AI to dive down a rabbit hole. The agents helped me write benchmarks, build charts, find and fix bugs and checked over my writing. A small amount of the writing is AI too, but I have read and hand edited to make sure it is my own.
 
-©2026 Justin Heyes-Jones. All Rights Reserved
+©2027 Justin Heyes-Jones. All Rights Reserved
