@@ -9,6 +9,82 @@ tags: [zig, algorithms, computer-science, benchmarking]
 <link rel="stylesheet" href="{{ '/arraytoy/arraytoy.css' | relative_url }}">
 <script src="{{ '/treetoy/treetoy.umd.cjs' | relative_url }}"></script>
 <script src="{{ '/arraytoy/arraytoy.umd.cjs' | relative_url }}"></script>
+<style>
+  .chart-tabs {
+    margin: 1.5rem 0;
+    text-align: center;
+  }
+  .chart-tabs-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    margin-bottom: 0.75rem;
+    background-color: var(--card-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+  }
+  .chart-tab-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--secondary-text-color, #64748b);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.35rem 0.95rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .chart-tab-btn:hover {
+    color: var(--text-color);
+  }
+  .chart-tab-btn[aria-selected="true"] {
+    background-color: var(--accent-light);
+    border-color: var(--accent-color);
+    color: var(--accent-text);
+  }
+  .chart-tab-panel {
+    display: none;
+  }
+  .chart-tab-panel.is-active {
+    display: block;
+  }
+  .chart-tab-panel figure {
+    margin: 0;
+    text-align: center;
+  }
+  .chart-tab-panel img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    border: 1px solid #444;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .chart-tab-panel figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--secondary-text-color, #64748b);
+  }
+</style>
+<script>
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.chart-tab-btn');
+    if (!btn) return;
+    var container = btn.closest('.chart-tabs');
+    if (!container) return;
+    var target = btn.getAttribute('data-tab');
+    container.querySelectorAll('.chart-tab-btn').forEach(function(b) {
+      b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+    });
+    container.querySelectorAll('.chart-tab-panel').forEach(function(p) {
+      p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+    });
+  });
+</script>
 
 <div id="outline-container-orga630655" class="outline-2">
 <h2 id="orga630655">35 years of CPU progress, benchmarked in Zig</h2>
@@ -431,22 +507,29 @@ For <b>unsuccessful searches</b>, the exact same procedure was followed except t
 <h3 id="orga29ea0a">Andersson's benchmark results</h3>
 <div class="outline-text-3" id="text-orga29ea0a">
 <p>
-The charts below visualize the average search times (in microseconds per search, on a log scale) from Table 1 of Andersson's 1991 paper.
+The charts below visualize the average search times (in microseconds per search, on a log scale) from Table 1 of Andersson's 1991 paper—use the tabs to switch between the heatmap and bar chart views.
 </p>
 
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/andersson_1991_heatmap.png"
-       alt="Benchmark Heatmap (Mean Time, Log Scale): Andersson (1991) Float Keys"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Andersson (1991) mean search times (µs/op, log scale) across all three machines and search variants.</figcaption>
-</figure>
-
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/andersson_1991_facet_grid.png"
-       alt="BST Search Performance — Andersson (1991) Float Keys (N=5,000, M=100,000, 5 runs)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison of Standard, Sentinel, and Two-Way search by tree shape and search outcome.</figcaption>
-</figure>
+<div class="chart-tabs">
+  <div class="chart-tabs-bar" role="tablist" aria-label="Andersson (1991) chart view">
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="true" data-tab="heatmap">Heatmap</button>
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="false" data-tab="bar">Bar Chart</button>
+  </div>
+  <div class="chart-tab-panel is-active" role="tabpanel" data-panel="heatmap">
+    <figure>
+      <img src="../../../images/andersson_1991_heatmap.png"
+           alt="Benchmark Heatmap (Mean Time, Log Scale): Andersson (1991) Float Keys">
+      <figcaption>Andersson (1991) mean search times (µs/op, log scale) across all three machines and search variants.</figcaption>
+    </figure>
+  </div>
+  <div class="chart-tab-panel" role="tabpanel" data-panel="bar">
+    <figure>
+      <img src="../../../images/andersson_1991_facet_grid.png"
+           alt="BST Search Performance — Andersson (1991) Float Keys (N=5,000, M=100,000, 5 runs)">
+      <figcaption>Side-by-side comparison of Standard, Sentinel, and Two-Way search by tree shape and search outcome.</figcaption>
+    </figure>
+  </div>
+</div>
 
 <p>
 A few key points stand out from Andersson's numbers:
@@ -493,19 +576,26 @@ To see how Andersson's findings hold up 35 years later, I ran the same experimen
 Note that later we will use string keys as well as numeric ones, hence the two comparison methods; because <code>T</code> is a compile-time parameter in Zig, the branch in <code>order3</code> is evaluated and eliminated at compile time. Although we could have implemented these as regular <code>if</code> expressions instead of using the library comparison methods, I prefer that this makes our intent clear to both the reader and the compiler.
 </p>
 
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/f32_heatmap.png"
-       alt="Benchmark Heatmap (Median Time): f32 Keys across modern CPUs"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Modern benchmark median search times (ns/op) for <code>f32</code> keys across four CPUs and four search variants.</figcaption>
-</figure>
-
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/f32_facet_grid.png"
-       alt="BST Search Performance — f32 Keys (N=5,000, M=100,000, 10 runs)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison of Standard, Sentinel, Two-Way, and Three-Way search on modern hardware.</figcaption>
-</figure>
+<div class="chart-tabs">
+  <div class="chart-tabs-bar" role="tablist" aria-label="Modern f32 benchmark chart view">
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="true" data-tab="heatmap">Heatmap</button>
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="false" data-tab="bar">Bar Chart</button>
+  </div>
+  <div class="chart-tab-panel is-active" role="tabpanel" data-panel="heatmap">
+    <figure>
+      <img src="../../../images/f32_heatmap.png"
+           alt="Benchmark Heatmap (Median Time): f32 Keys across modern CPUs">
+      <figcaption>Modern benchmark median search times (ns/op) for <code>f32</code> keys across four CPUs and four search variants.</figcaption>
+    </figure>
+  </div>
+  <div class="chart-tab-panel" role="tabpanel" data-panel="bar">
+    <figure>
+      <img src="../../../images/f32_facet_grid.png"
+           alt="BST Search Performance — f32 Keys (N=5,000, M=100,000, 10 runs)">
+      <figcaption>Side-by-side comparison of Standard, Sentinel, Two-Way, and Three-Way search on modern hardware.</figcaption>
+    </figure>
+  </div>
+</div>
 
 <p>
 Comparing these numbers to Andersson's 1991 results reveals the incredible progress in CPU technology and a few surprises:
@@ -769,19 +859,26 @@ With <code>f32</code> keys, comparisons are so cheap on modern CPUs that they ba
 <div id="outline-container-org1ff164e" class="outline-4">
 <h4 id="org1ff164e">64-byte strings with no shared prefix (<code>SHARED_PREFIX = 0</code>)</h4>
 <div class="outline-text-4" id="text-org1ff164e">
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/string_pre0_heatmap.png"
-       alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 0B)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Median search times (ns/op) for 64-byte string keys with no shared prefix.</figcaption>
-</figure>
-
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/string_pre0_facet_grid.png"
-       alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 0B)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison for 64-byte string keys with no shared prefix.</figcaption>
-</figure>
+<div class="chart-tabs">
+  <div class="chart-tabs-bar" role="tablist" aria-label="64-byte string (prefix 0) chart view">
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="true" data-tab="heatmap">Heatmap</button>
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="false" data-tab="bar">Bar Chart</button>
+  </div>
+  <div class="chart-tab-panel is-active" role="tabpanel" data-panel="heatmap">
+    <figure>
+      <img src="../../../images/string_pre0_heatmap.png"
+           alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 0B)">
+      <figcaption>Median search times (ns/op) for 64-byte string keys with no shared prefix.</figcaption>
+    </figure>
+  </div>
+  <div class="chart-tab-panel" role="tabpanel" data-panel="bar">
+    <figure>
+      <img src="../../../images/string_pre0_facet_grid.png"
+           alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 0B)">
+      <figcaption>Side-by-side comparison for 64-byte string keys with no shared prefix.</figcaption>
+    </figure>
+  </div>
+</div>
 
 <p>
 With <code>SHARED_PREFIX = 0</code>, native <b>Three-Way</b> (<code>std.mem.order</code>) wins 14 of the 16 cells. Unlike <code>f32</code>, this is where an explicit three-way comparison actually delivers the single-comparison advantage Andersson noted 1991 languages lacked: Standard calls <code>std.mem.order</code> twice per right turn (once for <code>&lt;</code> and once for <code>&gt;</code>), and LLVM does not fuse two separate byte-scanning loops into one pass, whereas Three-Way scans the bytes once and switches on the result. Unsuccessful searches are roughly 1.5× to 2× slower than hits across every variant because our miss keys share 63 of 64 bytes with a real key before differing at the final byte. Two-Way only comes out ahead on Intel i5-7500T misses (211.5 and 232.8 ns vs. Three-Way's 240.5 and 265.9 ns), while losing to Standard in 7 of 8 Apple Silicon cases.
@@ -792,19 +889,26 @@ With <code>SHARED_PREFIX = 0</code>, native <b>Three-Way</b> (<code>std.mem.orde
 <div id="outline-container-org7d32929" class="outline-4">
 <h4 id="org7d32929">64-byte strings with a 48-byte shared prefix (<code>SHARED_PREFIX = 48</code>)</h4>
 <div class="outline-text-4" id="text-org7d32929">
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/string_pre48_heatmap.png"
-       alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 48B)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Median search times (ns/op) for 64-byte string keys sharing a 48-byte prefix.</figcaption>
-</figure>
-
-<figure style="margin: 1.5rem 0; text-align: center;">
-  <img src="../../../images/string_pre48_facet_grid.png"
-       alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 48B)"
-       style="max-width: 100%; height: auto; display: block; margin: 0 auto; border: 1px solid #444; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-  <figcaption style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--secondary-text-color, #64748b);">Side-by-side comparison for 64-byte string keys sharing a 48-byte prefix.</figcaption>
-</figure>
+<div class="chart-tabs">
+  <div class="chart-tabs-bar" role="tablist" aria-label="64-byte string (prefix 48) chart view">
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="true" data-tab="heatmap">Heatmap</button>
+    <button type="button" class="chart-tab-btn" role="tab" aria-selected="false" data-tab="bar">Bar Chart</button>
+  </div>
+  <div class="chart-tab-panel is-active" role="tabpanel" data-panel="heatmap">
+    <figure>
+      <img src="../../../images/string_pre48_heatmap.png"
+           alt="Benchmark Heatmap (Median Time): 64-Byte String Keys (Shared Prefix = 48B)">
+      <figcaption>Median search times (ns/op) for 64-byte string keys sharing a 48-byte prefix.</figcaption>
+    </figure>
+  </div>
+  <div class="chart-tab-panel" role="tabpanel" data-panel="bar">
+    <figure>
+      <img src="../../../images/string_pre48_facet_grid.png"
+           alt="BST Search Performance - 64-Byte String Keys (Shared Prefix = 48B)">
+      <figcaption>Side-by-side comparison for 64-byte string keys sharing a 48-byte prefix.</figcaption>
+    </figure>
+  </div>
+</div>
 
 <p>
 Once 48 shared prefix bytes make every key comparison expensive, Standard search falls far behind on every CPU, confirming Andersson's core premise:
