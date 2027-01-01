@@ -464,13 +464,13 @@ Comparing these numbers to Andersson's 1991 results reveals the incredible progr
 - *Random trees:* On randomly built trees, the advantage disappears or reverses on the newer CPUs. On both the Apple M1 Pro and M4 Pro, Standard and Three-Way search actually /beat/ Two-Way and Sentinel (for example, 45.0-45.8 ns vs. 52.1-56.4 ns on the M4 Pro for successful searches), and Three-Way takes the lead on the Ryzen 7 7700X as well (on unsuccessful random searches, Two-Way still edges out Three-Way). Unlike in 1991, balancing the tree now matters far more than the search variant for Two-Way and Sentinel.
 - *Modern Three-Way comparison:* Using an explicit three-way comparison shaves a couple of nanoseconds off Standard search in most cases, but on balanced trees it still trails Two-Way and Sentinel by nearly a factor of two, showing that on modern superscalar CPUs, branch predictability and tight inner loops outweigh raw comparison counts.
 
-** Why modern CPUs flipped the script
+** Why modern CPUs gave different results
 
-On 1991 hardware, floating-point comparisons were slow off-chip or microcoded operations, so cutting comparisons in half dominated runtime. On modern CPUs, a 32-bit float comparison (~vucomiss~ on x86_64, ~fcmp~ on ARM64) takes about a single cycle. Once comparisons are nearly free, branch prediction, instruction dependencies, and pointer chasing take over.
+On Andersson's hardware, floating-point comparisons were slow off-chip or microcoded operations, so cutting comparisons in half dominated runtime. On modern CPUs, a 32-bit float comparison (~vucomiss~ on x86_64, ~fcmp~ on ARM64) takes about a single cycle. Once comparisons are nearly free, branch prediction, instruction dependencies, and pointer chasing take over.
 
 *** Branchless ~cmovbe~ and depth prediction
 
-To see what is happening inside the CPU, I profiled all four variants on the Intel Core i5-7500T using Linux hardware performance counters via [[https://github.com/jnordwick/zmida][zmida]] (full counter logs are in [[https://github.com/justinhj/bst-blog/tree/71c2889/results-analysis][results-analysis at commit 71c2889]]). Each benchmark call executes 100,000 searches:
+To further investigate branch prediction and its impact on the results I profiled all four variants on the oldest hardware in my tests, the Intel Core i5-7500T (a 2017 chip optimized for low-power and heat), using Linux hardware performance counters via [[https://github.com/jnordwick/zmida][zmida]] (full counter logs are in [[https://github.com/justinhj/bst-blog/tree/71c2889/results-analysis][results-analysis at commit 71c2889]]). Each benchmark call executes 100,000 searches:
 
 | Scenario | Variant | Throughput (ops/s) | IPC | Branch misses / search | Miss rate |
 |----------+-----------+--------------------+-------+------------------------+-----------|
@@ -493,14 +493,14 @@ To see what is happening inside the CPU, I profiled all four variants on the Int
 
 The numbers explain both halves of the ~f32~ results:
 
-- *Why Two-Way and Sentinel win on balanced trees:* Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (~cmovbe~ / ~setbe~ on x86_64, ~csel~ on ARM64), leaving only the loop-exit check as a branch. In a 5,000-node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to *0.39 misses per search* (more than doubling IPC from 0.384 to 0.829).
+- *Why Two-Way and Sentinel win on balanced trees:* Standard and Three-Way branch on every left/right decision and suffer 6.3 to 7.8 branch mispredictions per search. Two-Way compiles its left/right step into branchless conditional moves (~cmovbe~ / ~setbe~ on x86_64, ~csel~ on ARM64), leaving only the loop-exit check as a branch. In a 5000 node balanced tree, every leaf sits at depth 12 or 13, so the CPU's loop predictor learns the trip count and drops mispredictions to *0.39 misses per search* (more than doubling IPC from 0.384 to 0.829). (Note that IPC means instructions per clock, and values well below 1.0 mean that the CPU is spending much of its time waiting, in this case because of branch misprediction).
 - *Why random trees hurt Two-Way and Sentinel:* In the random 5,000-node tree, leaf depths vary widely (from depth 5 down to 27). The loop-exit branch is no longer predictable (jumping from 0.39 to *1.03 misses per search*). On wide out-of-order cores like the Apple M1 Pro, Apple M4 Pro, and AMD Ryzen 7 7700X, there is a second penalty: a branchless ~cmov~/~csel~ creates a hard data dependency on each pointer load, preventing the CPU from speculating ahead down the pointer chase. Standard and Three-Way can speculate past branches and exit early on hits, which lets them beat Two-Way on Apple Silicon random trees.
 
 *** How ~?f32~ vs. ~?*Node~ changed x86_64 codegen
 
-One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of ~member2~, I stored the candidate value directly (~var candidate: ?T = null~) instead of a pointer to the node (~var candidate: ?*Node = null~) as in Andersson's Figure 3.
+One compiler detail nearly ruined my Two-Way benchmarks before I caught it. In my first Zig version of ~member2~, I was careless in the implementation, storing the candidate *value* directly (~var candidate: ?T = null~) instead of a *pointer to the node* (~var candidate: ?*Node = null~) as in Andersson's Figure 3 in the note.
 
-On x86_64 without AVX-512 (such as the Intel i5-7500T and Xeon Haswell), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a ~20-21.6% branch miss rate and putting Two-Way in last place.
+On x86_64 without AVX-512 (my 2017 i5), an ~f32~ lives in an ~xmm~ register, and there is no floating-point ~cmov~ instruction that reads ~EFLAGS~. That forced LLVM to emit a 13-instruction loop with an unpredictable 50/50 ~jbe~ branch on every node, producing a ~20-21.6% branch miss rate and putting Two-Way in last place.
 
 Switching ~candidate~ to ~?*Node~ ([[https://github.com/justinhj/bst-blog/commit/33cfeae][commit 33cfeae]]) moved it into a general-purpose register, unlocking integer ~cmovbe~ and collapsing the inner loop to 8 branchless instructions:
 
