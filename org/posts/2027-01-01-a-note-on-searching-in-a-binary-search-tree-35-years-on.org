@@ -109,13 +109,7 @@ The star of this post is Arne Andersson, a Swedish professor who was at Lund Uni
 </figure>
 #+END_EXPORT
 
-What makes the paper interesting to me is its empirical approach; rather than being a pure Computer Science paper, Andersson makes a hypothesis then tests it out with benchmarks on three computers available in his lab. For us today, that gives the opportunity to repeat the experiment and see how much faster CPUs are in absolute terms, as well as whether the proposed algorithms fit similar use cases.
-
-In this post I will walk through the three algorithms Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in Zig, following his benchmark setup closely (with one deviation noted below), as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
-
-Spoiler alert: modern hardware is roughly 4,000× to 100,000× faster than the machines in Andersson's lab, and along the way the performance story turned upside down. On modern CPUs with floating-point keys, the algorithm Andersson dismissed (sentinel search) roars back to life, his winning two-way algorithm loses on random trees, and a single type change (~?f32~ to ~?*Node~) more than doubled its speed on x86_64—until we switch to expensive string keys, where his 1991 premise suddenly holds up again.
-
-Below I start with a quick interactive refresher on binary search trees and each of the search algorithms (feel free to [[#benchmarks][skip straight to the benchmarks]] if you already know them).
+Since the note was published in a journal dedicated to the practical design, implementation, and real-world use of software, we find it takes an empirical approach; Andersson makes a hypothesis and tests it with benchmarks on three computers available in his lab. That provides me with the opportunity to repeat the experiment on modern hardware and see how much faster CPUs are in absolute terms, as well as whether each variant has the same or the opposite effect on performance.
 
 #+BEGIN_EXPORT html
 <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem; margin: 1.5rem 0;">
@@ -133,6 +127,8 @@ Below I start with a quick interactive refresher on binary search trees and each
   </figure>
 </div>
 #+END_EXPORT
+
+In this post I will walk through the three search algorithm variants Andersson covers in his note and discuss whether his findings matched his expectations. Then I will compare his results to my own by running the same algorithms on four modern computers. I have implemented these three algorithms in *Zig*, following his benchmark setup closely (with one deviation noted below), as well as a fourth implementation that uses modern three-way comparisons, something not typically exposed by programming languages of the day.
 
 #+BEGIN_EXPORT html
 <aside style="margin: 1.5rem 0; padding: 1rem 1.25rem; background-color: var(--card-bg-color); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-color); border-radius: 6px;">
